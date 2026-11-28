@@ -22,17 +22,17 @@
  */
 
 export const aboutSeo = {
-  title: "About Us",
+  title: "About WALKFLOW | AI Automation, Web Apps & Websites",
   description:
-    "WALKFLOW builds websites, writes the words that go on them, and wires up the automation behind them — so business owners can focus on the actual business.",
+    "WALKFLOW builds AI automations, AI agents, custom web apps and conversion-focused websites. Meet the team and the founder, Joshua Ayomide.",
 };
 
 export const aboutIntro = {
   eyebrow: "Who We Are",
   heading: "Welcome to WALKFLOW",
   paragraphs: [
-    "We're not a marketing agency pretending to know tech, and we're not a dev shop that forgot marketing exists. We're WALKFLOW — a team that builds websites, writes the words that go on them, and wires up the automation that runs quietly behind them so business owners can focus on the actual business.",
-    "Our name says what we do. WALK is the steps — the process, the learning, the groundwork. FLOW is what happens once the systems are in place and things just... move.",
+    "We're not a marketing agency pretending to know tech, and we're not a dev shop that forgot customers are human. We're WALKFLOW: a team that builds the websites, web apps and AI automations that sit between a business and its customers, so owners can stop chasing leads and get back to the actual business.",
+    "Our name says what we do. WALK is the steps: the process, the learning, the groundwork. FLOW is what happens once the right systems are in place and the work just... moves.",
   ],
   highlight: "Take the steps. Build the flow.",
   highlightNote: "That's the whole philosophy in five words.",
@@ -42,28 +42,28 @@ export const aboutAccordion = [
   {
     index: "01",
     title: "Our History",
-    body: "WALKFLOW didn't start as a company. It started as one person figuring things out. It began in 2017, in a mechanical engineering lecture hall — not a computer science one. But every time a cross-course class put me next to computer science students, I noticed how much more they understood about the digital world, and how much I didn't. That gap stuck with me. By 2019, a year before COVID hit, I'd started learning content writing and ghostwriting — helping people put their ideas into words, eventually writing books on NFTs. When the world shut down in 2020, I used the time everyone else spent waiting out the pandemic to learn no-code web design: WordPress, Wix, Squarespace, Shopify — different tools, same underlying logic. I ran that alongside the writing work. Graduation came in 2023, and so did the next shift — not planned, just necessary. A web design client asked if I could add automation to what I'd built for them. I didn't know how yet. So I learned it, because that's what the work needed. By 2025, what started as one person stacking skills had become a team — content writing, web design, AI automation, and app development, all under one roof. WALKFLOW is that team, formalized, with one job: make it easier for customers to choose you. We handle the steps. We build the flow.",
+    body: "WALKFLOW didn't start as a company. It started as one person figuring things out. It began in 2017, in a mechanical engineering lecture hall, not a computer science one. Every time a cross-course class put me next to computer science students, I noticed how much more they understood about the digital world, and how much I didn't. That gap stuck with me. By 2019, I'd started content writing and ghostwriting, helping people put their ideas into words and eventually writing books on NFTs. When the world shut down in 2020, I used the time to learn no-code web design: WordPress, Wix, Squarespace and Shopify. Different tools, same logic underneath. Graduation came in 2023, and so did the next shift. A web design client asked if I could add automation to what I'd built for them. I didn't know how yet, so I learned it, because the work needed it. By 2025, what started as one person stacking skills had become a team covering web design, AI automation and app development under one roof. In 2026, the work outgrew no-code tools, so I went deeper: AI agents, custom web apps and AI SaaS products, built in code. WALKFLOW is that journey, formalized, with one job: make it easier for customers to choose you. We handle the steps. We build the flow.",
   },
   {
     index: "02",
     title: "Our Mission",
-    body: "To make it easier for people to say yes to your business. Every website, every automation, every workflow we build exists to remove friction between a customer noticing you and a customer choosing you. We're not here to sell you tools you don't need — we're here to build the path.",
+    body: "To make it easier for people to say yes to your business. Every website, web app and automation we build exists to remove friction between a customer noticing you and a customer choosing you. We don't sell tools you don't need. We build the path, and we make sure it keeps working.",
   },
   {
     index: "03",
     title: "Our Vision",
-    body: "To be the team businesses call before they even know they need automation — the ones who show up, learn what the client actually needs (the way we've always had to), and build a system that keeps working long after the project ends.",
+    body: "To be the team businesses call when they're ready to grow without adding more manual work: the people who take the time to understand how a business really runs, then build AI-powered systems that keep working long after the project ends.",
   },
 ];
 
 export const aboutHero = {
-  eyebrow: "About Founder",
+  eyebrow: "About the Founder",
   heading: "Meet the Founder",
   intro:
-    "Joshua Ayomide didn't set out to run an automation agency. He studied mechanical engineering, taught himself content writing, picked up web design during lockdown, and learned automation because a client needed it. WALKFLOW is what happens when you keep saying yes to the next skill the work demands — until one day you've built a team instead of just a career.",
+    "Joshua Ayomide didn't set out to run an AI company. He studied mechanical engineering, taught himself to write, picked up web design during lockdown, learned automation because a client needed it, then went deeper into AI agents and web apps. WALKFLOW is what happens when you keep saying yes to the next skill the work demands, until one day you've built a team instead of just a career.",
   name: "Joshua Ayomide",
-  // Session 29: replaced the old four-tag set with exactly these three, in this order, per explicit instruction.
-  tags: ["Web Designer", "AI Automation Specialist", "Content Writer"],
+  // 28 Nov 2026: new three role tags, from WALKFLOW_ABOUT_UPDATE_PROMPT.md.
+  tags: ["AI Automation Specialist", "AI & SaaS Developer", "Conversion-Focused Web Designer"],
   cta: { label: "Book a Consultation", href: "/contact" },
   /** Real profile URL, supplied 8 Oct 2026. */
   linkedinUrl: "https://www.linkedin.com/in/walkflow" as string | null,
