@@ -7,7 +7,7 @@ import { AboutValues } from "@/components/sections/about/AboutValues";
 import { AboutCta } from "@/components/sections/about/AboutCta";
 
 export const metadata: Metadata = {
-  title: aboutSeo.title,
+  title: { absolute: aboutSeo.title },
   description: aboutSeo.description,
 };
 
