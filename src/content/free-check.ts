@@ -48,7 +48,7 @@ export const realEstateCheck = {
   },
   founder: {
     heading: "Who you will be talking to",
-    body: "Joshua Ayomide is the founder of WALKFLOW, a team that builds websites and the automation behind them.",
+    body: "Joshua Ayomide is the founder of WALKFLOW, a team that builds websites, web apps and AI automations.",
   },
   faqHeading: "Quick questions",
   faqs: [
