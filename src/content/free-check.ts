@@ -18,3 +18,23 @@ export const freeCheck = {
   uncertain: "We could not confirm that your request arrived. Please email hello@walkflow.tech.",
   rateLimited: "Too many attempts. Please wait a few minutes and try again.",
 } as const;
+
+/** Ad landing page at /free-check/real-estate. */
+export const realEstateCheck = {
+  seoTitle: "Free Website Check for Real Estate Agents",
+  seoDescription: "Request a free 15-minute website check for your real estate business.",
+  eyebrow: "For real estate agents",
+  heading: "Free website check for real estate agents",
+  summary: "In 15 minutes, we look at what may be stopping property buyers and renters from contacting you.",
+  formHeading: "Request your free check",
+  pointsHeading: "What we will look at",
+  points: [
+    { title: "Finding properties", body: "Can visitors browse your listings easily, especially on a phone?" },
+    { title: "Making an enquiry", body: "Is it clear how to ask about a property or request a viewing?" },
+    { title: "Following up", body: "What happens after an enquiry arrives, and where could it be missed?" },
+  ],
+  nextHeading: "What happens next",
+  next: ["Send us your website address.", "We email you to arrange your check.", "We talk through what we found. There is no obligation to buy."],
+  demoText: "Want to see an example first?",
+  demoLabel: "Explore the real estate demo",
+} as const;

@@ -78,6 +78,9 @@ await run(configured, async () => {
   check("ticked box starts double opt-in", r.json.tips === "confirm" && calls.at(-1).path === "/v3/contacts/doubleOptinConfirmation");
   r = await send({ ...base, website: "fail.example" });
   check("Brevo failure is not success", r.status === 503 && r.json.ok === false);
+  check("unknown source refused", (await send({ ...base, source: "other" })).status === 400);
+  r = await send({ ...base, email: "c@example.com", source: "real-estate" });
+  check("ad page source is named in the notification", r.json.ok === true && calls.at(-1).body.subject.includes("Real estate ad page"));
   let last;
   for (let i = 0; i < 4; i++) last = await send({ ...base, email: `r${i}@example.com` }, "10.9.9.9");
   check("rate limited", last.status === 429);

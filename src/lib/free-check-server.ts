@@ -5,10 +5,12 @@
  *     so nobody joins the marketing list without confirming from their own inbox.
  * BREVO_API_KEY is server-only and form contents are never logged.
  */
-export type FreeCheck = { name: string; email: string; website: string; marketing: boolean };
+const SOURCES = { popup: "Website pop-up", "real-estate": "Real estate ad page" } as const;
+export type FreeCheckSource = keyof typeof SOURCES;
+export type FreeCheck = { name: string; email: string; website: string; marketing: boolean; source: FreeCheckSource };
 export type FreeCheckErrors = Partial<Record<"name" | "email" | "website", string>>;
 
-const FIELDS = ["name", "email", "website", "marketing", "hpField"];
+const FIELDS = ["name", "email", "website", "marketing", "hpField", "source"];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const hasControl = (s: string) => Array.from(s).some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127);
 
@@ -31,7 +33,12 @@ export function validateFreeCheck(body: unknown): { ok: true; data: FreeCheck } 
   const website = text("website", "Please enter your website address.", 200);
   if (/\s/.test(website) || !website.includes(".")) errors.website = "Please enter a website address, for example yourbusiness.com.";
 
-  return Object.keys(errors).length ? { ok: false, errors } : { ok: true, data: { name, email, website, marketing: b.marketing === true } };
+  const source = b.source === undefined ? "popup" : b.source;
+  if (typeof source !== "string" || !Object.hasOwn(SOURCES, source)) return { ok: false, errors: {} };
+
+  return Object.keys(errors).length
+    ? { ok: false, errors }
+    : { ok: true, data: { name, email, website, marketing: b.marketing === true, source: source as FreeCheckSource } };
 }
 
 function config() {
@@ -70,8 +77,8 @@ export async function sendFreeCheck(data: FreeCheck): Promise<SendResult> {
       sender: { email: c.sender, name: "WALKFLOW" },
       to: [{ email: c.notify }],
       replyTo: { email: data.email },
-      subject: "New free website check request",
-      textContent: `Name: ${data.name}\nEmail: ${data.email}\nWebsite: ${data.website}\nAsked for email tips: ${data.marketing ? "Yes (needs to confirm by email)" : "No"}`,
+      subject: `New free website check request (${SOURCES[data.source]})`,
+      textContent: `From: ${SOURCES[data.source]}\nName: ${data.name}\nEmail: ${data.email}\nWebsite: ${data.website}\nAsked for email tips: ${data.marketing ? "Yes (needs to confirm by email)" : "No"}`,
     });
     if (!res.ok) return { kind: "failed" };
   } catch {

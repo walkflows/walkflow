@@ -1,30 +1,21 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import type { FreeCheckResponse } from "@/app/api/free-check/route";
+import { useEffect, useState } from "react";
+import { FREE_CHECK_CLOSED_KEY, FreeCheckForm, rememberFreeCheck } from "@/components/free-check/FreeCheckForm";
 import { freeCheck as copy } from "@/content/free-check";
 import { analyticsAllowedOnHost } from "@/lib/analytics/config";
 import { getConsent } from "@/lib/analytics/consent";
 
-const KEY = "wf-free-check-closed-v1";
 const SCROLL_SHARE = 0.4;
-// Never interrupt the contact form, the demos or the legal page.
-const HIDDEN_ON = ["/contact", "/demos", "/privacy"];
+// Never interrupt the contact form, the demos, the legal page or the ad pages (which have the form built in).
+const HIDDEN_ON = ["/contact", "/demos", "/privacy", "/free-check"];
 
 const closedBefore = () => {
   try {
-    return window.localStorage.getItem(KEY) === "1";
+    return window.localStorage.getItem(FREE_CHECK_CLOSED_KEY) === "1";
   } catch {
     return false;
-  }
-};
-const remember = () => {
-  try {
-    window.localStorage.setItem(KEY, "1");
-  } catch {
-    // Storage blocked: it stays closed until the page is reloaded.
   }
 };
 
@@ -39,9 +30,6 @@ export function FreeCheckPopup() {
   const [reached, setReached] = useState(false);
   const [closed, setClosed] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  const [sending, setSending] = useState(false);
-  const [result, setResult] = useState<FreeCheckResponse | null>(null);
-  const firstField = useRef<HTMLInputElement>(null);
   const allowedHere = !HIDDEN_ON.some((p) => pathname.startsWith(p));
 
   useEffect(() => {
@@ -64,82 +52,15 @@ export function FreeCheckPopup() {
     return () => window.removeEventListener("scroll", onScroll);
   }, [enabled, reached, allowedHere]);
 
-  useEffect(() => {
-    if (expanded) firstField.current?.focus();
-  }, [expanded]);
-
   if (!enabled || !reached || closed || !allowedHere) return null;
 
   const close = () => {
-    remember();
+    rememberFreeCheck();
     setClosed(true);
   };
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (sending) return;
-    const form = new FormData(event.currentTarget);
-    setSending(true);
-    setResult(null);
-    try {
-      const res = await fetch("/api/free-check", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: form.get("name"),
-          email: form.get("email"),
-          website: form.get("website"),
-          marketing: form.get("marketing") === "on",
-          hpField: form.get("hpField"),
-        }),
-      });
-      const data = (await res.json()) as FreeCheckResponse;
-      if (data.ok) remember();
-      setResult(data);
-    } catch {
-      setResult({ ok: false, code: "uncertain" });
-    } finally {
-      setSending(false);
-    }
-  }
-
-  const errors = result && !result.ok ? result.fieldErrors : undefined;
-  const failure =
-    result && !result.ok && !(errors && Object.keys(errors).length)
-      ? result.code === "rate_limited"
-        ? copy.rateLimited
-        : result.code === "uncertain"
-          ? copy.uncertain
-          : copy.failed
-      : null;
-
   const button =
-    "inline-flex min-h-11 w-full items-center justify-center rounded-full bg-orange px-5 py-2.5 text-sm font-bold text-navy-deep transition-colors duration-150 hover:bg-orange-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange disabled:opacity-60";
-
-  const field = (name: "name" | "email" | "website", label: string, type: string, autoComplete: string, max: number) => (
-    <div>
-      <label htmlFor={`free-check-${name}`} className="block text-sm font-semibold">
-        {label}
-      </label>
-      <input
-        id={`free-check-${name}`}
-        ref={name === "name" ? firstField : undefined}
-        name={name}
-        type={type}
-        autoComplete={autoComplete}
-        maxLength={max}
-        required
-        aria-invalid={errors?.[name] ? true : undefined}
-        aria-describedby={errors?.[name] ? `free-check-${name}-error` : undefined}
-        className="mt-1 min-h-11 w-full rounded-lg border border-white/25 bg-white px-3 text-base text-ink focus-visible:outline-2 focus-visible:outline-orange"
-      />
-      {errors?.[name] && (
-        <p id={`free-check-${name}-error`} className="mt-1 text-sm text-orange">
-          {errors[name]}
-        </p>
-      )}
-    </div>
-  );
+    "inline-flex min-h-11 w-full items-center justify-center rounded-full bg-orange px-5 py-2.5 text-sm font-bold text-navy-deep transition-colors duration-150 hover:bg-orange-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange";
 
   return (
     <aside
@@ -160,13 +81,7 @@ export function FreeCheckPopup() {
         {copy.heading}
       </h2>
 
-      {result?.ok ? (
-        <div role="status" className="mt-3 space-y-2 text-sm">
-          <p>{copy.success}</p>
-          {result.tips === "confirm" && <p>{copy.confirmEmail}</p>}
-          {result.tips === "failed" && <p>{copy.tipsFailed}</p>}
-        </div>
-      ) : !expanded ? (
+      {!expanded ? (
         <>
           <p className="mt-2 text-sm text-white/75">{copy.summary}</p>
           <button type="button" className={`mt-4 ${button}`} onClick={() => setExpanded(true)}>
@@ -174,30 +89,7 @@ export function FreeCheckPopup() {
           </button>
         </>
       ) : (
-        <form onSubmit={submit} className="mt-3 space-y-3">
-          {field("name", copy.nameLabel, "text", "name", 120)}
-          {field("email", copy.emailLabel, "email", "email", 254)}
-          {field("website", copy.websiteLabel, "text", "url", 200)}
-          <input type="text" name="hpField" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
-          <label className="flex min-h-11 items-start gap-3 text-sm text-white/80">
-            <input type="checkbox" name="marketing" className="mt-1 h-5 w-5 shrink-0 accent-orange" />
-            <span>{copy.marketingLabel}</span>
-          </label>
-          <p className="text-xs text-white/60">
-            {copy.privacyNote}{" "}
-            <Link href="/privacy#free-check" className="underline underline-offset-4">
-              Privacy Policy
-            </Link>
-          </p>
-          {failure && (
-            <p role="alert" className="text-sm text-orange">
-              {failure}
-            </p>
-          )}
-          <button type="submit" className={button} disabled={sending}>
-            {sending ? copy.sending : copy.submit}
-          </button>
-        </form>
+        <FreeCheckForm source="popup" focusOnShow />
       )}
     </aside>
   );
