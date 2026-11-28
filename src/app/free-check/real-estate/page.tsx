@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { FreeCheckForm } from "@/components/free-check/FreeCheckForm";
 import { Container } from "@/components/ui/Container";
+import { aboutHero } from "@/content/about";
 import { realEstateCheck as copy } from "@/content/free-check";
 
 export const metadata: Metadata = {
@@ -53,12 +55,66 @@ export default function RealEstateFreeCheckPage() {
             ))}
           </ol>
 
-          <p className="mt-10 text-muted">
-            {copy.demoText}{" "}
-            <Link href="/demos/real-estate" className="font-bold text-orange-dark underline underline-offset-4">
-              {copy.demoLabel}
-            </Link>
-          </p>
+        </Container>
+      </section>
+
+      <section className="border-t border-border bg-white py-14 sm:py-20">
+        <Container>
+          <div className="grid items-center gap-8 lg:grid-cols-2">
+            <div>
+              <span className="inline-flex rounded-full bg-orange/15 px-3 py-1 text-xs font-bold uppercase tracking-wide text-orange-dark">
+                {copy.demo.badge}
+              </span>
+              <h2 className="mt-4 text-[clamp(1.5rem,3vw,2.25rem)] leading-tight text-ink">{copy.demo.heading}</h2>
+              <p className="mt-4 leading-relaxed text-muted">{copy.demo.body}</p>
+              <Link href={copy.demo.href} className="mt-5 inline-flex min-h-11 items-center font-bold text-orange-dark underline underline-offset-4">
+                {copy.demo.label}
+              </Link>
+            </div>
+            <Image
+              src={copy.demo.image}
+              alt={copy.demo.alt}
+              width={copy.demo.width}
+              height={copy.demo.height}
+              sizes="(min-width: 1024px) 34rem, 100vw"
+              className="h-auto w-full rounded-2xl border border-border shadow-[var(--shadow-card)]"
+            />
+          </div>
+        </Container>
+      </section>
+
+      <section className="bg-cream py-14 sm:py-20">
+        <Container>
+          <div className="grid gap-12 lg:grid-cols-2">
+            <div>
+              <h2 className="text-[clamp(1.5rem,3vw,2.25rem)] leading-tight text-ink">{copy.founder.heading}</h2>
+              <div className="mt-6 flex flex-col items-start gap-5 sm:flex-row">
+                <Image
+                  src={aboutHero.photo.src}
+                  alt={aboutHero.photo.alt}
+                  width={144}
+                  height={144}
+                  className="h-36 w-36 shrink-0 rounded-2xl object-cover"
+                />
+                <div>
+                  <p className="text-lg font-bold text-ink">{aboutHero.name}</p>
+                  <p className="mt-1 text-sm font-semibold text-orange-dark">{aboutHero.tags.join(" · ")}</p>
+                  <p className="mt-3 leading-relaxed text-muted">{copy.founder.body}</p>
+                </div>
+              </div>
+            </div>
+            <div>
+              <h2 className="text-[clamp(1.5rem,3vw,2.25rem)] leading-tight text-ink">{copy.faqHeading}</h2>
+              <dl className="mt-6 flex flex-col gap-4">
+                {copy.faqs.map((faq) => (
+                  <div key={faq.question} className="rounded-2xl border border-border bg-white p-5">
+                    <dt className="font-bold text-ink">{faq.question}</dt>
+                    <dd className="mt-2 leading-relaxed text-muted">{faq.answer}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </div>
         </Container>
       </section>
     </>

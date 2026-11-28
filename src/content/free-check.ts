@@ -35,6 +35,25 @@ export const realEstateCheck = {
   ],
   nextHeading: "What happens next",
   next: ["Send us your website address.", "We email you to arrange your check.", "We talk through what we found. There is no obligation to buy."],
-  demoText: "Want to see an example first?",
-  demoLabel: "Explore the real estate demo",
+  demo: {
+    badge: "Concept demo",
+    heading: "See an example property website",
+    body: "Sample listings and fictional details. It shows how browsing, enquiries and viewing requests could work.",
+    image: "/images/free-check/real-estate-demo.jpg",
+    alt: "Concept demo showing three fictional property listings with prices and viewing buttons",
+    width: 994,
+    height: 560,
+    label: "Explore the real estate demo",
+    href: "/demos/real-estate",
+  },
+  founder: {
+    heading: "Who you will be talking to",
+    body: "Joshua Ayomide is the founder of WALKFLOW, a team that builds websites and the automation behind them.",
+  },
+  faqHeading: "Quick questions",
+  faqs: [
+    { question: "What does it cost?", answer: "Nothing. The check is free and there is no obligation to buy." },
+    { question: "How long does it take?", answer: "About 15 minutes. We email you to agree a time." },
+    { question: "What do you need from me?", answer: "Your name, email address and website address. We do not need any passwords." },
+  ],
 } as const;
