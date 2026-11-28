@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AnalyticsProvider } from "@/components/analytics/AnalyticsProvider";
 import { FloatingWidgets } from "@/components/chat/FloatingWidgets";
+import { FreeCheckPopup } from "@/components/free-check/FreeCheckPopup";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { ScrollRestoration } from "@/components/layout/ScrollRestoration";
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </main>
         <Footer />
         <FloatingWidgets />
+        <FreeCheckPopup />
         <AnalyticsProvider />
       </body>
     </html>
