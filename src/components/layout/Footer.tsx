@@ -115,7 +115,7 @@ export function Footer() {
           </p>
           {footerNav.legal.length > 0 && (
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 xl:mr-44">
-              {footerNav.legal.map((link) => (
+              {[...footerNav.more, ...footerNav.legal].map((link) => (
                 <Link key={link.href} href={link.href} className="hover:text-white">
                   {link.label}
                 </Link>

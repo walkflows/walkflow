@@ -21,11 +21,22 @@ const GA_SCRIPT = "https://www.googletagmanager.com";
 const GA_CONNECT = "https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com";
 const GA_IMG = "https://*.google-analytics.com https://*.googletagmanager.com";
 
+// Blog images live in the public blog-images bucket of the WALKFLOW Supabase project. Only that one address is allowed
+// (read from the same setting the site uses, so nothing is hard-coded). The browser never calls Supabase itself,
+// so connect-src does not change.
+let SUPABASE_IMG = "";
+try {
+  const u = new URL((process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").trim());
+  if (u.protocol === "https:" && /^[a-z0-9-]+\.supabase\.co$/.test(u.hostname)) SUPABASE_IMG = ` https://${u.hostname}`;
+} catch {
+  // not set: no Supabase image host is allowed
+}
+
 const contentSecurityPolicy = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline' ${GA_SCRIPT}${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob: ${GA_IMG}`,
+  `img-src 'self' data: blob: ${GA_IMG}${SUPABASE_IMG}`,
   "media-src 'self'",
   "font-src 'self'",
   `connect-src 'self' ${GA_CONNECT}${isDev ? " ws: http://localhost:* http://127.0.0.1:*" : ""}`,
@@ -61,6 +72,21 @@ const nextConfig: NextConfig = {
       {
         source: "/(about|brand|clinics-demo|consulting-demo|demo-visuals|home-services-demo|images|industries|real-estate-demo|team|tools|videos)/:path*",
         headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+      },
+      // The private dashboard: never cached, never indexed (its pages also say noindex themselves).
+      {
+        source: "/admin/:path*",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+          { key: "Cache-Control", value: "private, no-store, max-age=0" },
+        ],
+      },
+      {
+        source: "/api/admin/:path*",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Cache-Control", value: "private, no-store, max-age=0" },
+        ],
       },
       // The Vercel standby/preview copies (*.vercel.app) must never compete with walkflow.tech in search results.
       // Keyed on the request host, so walkflow.tech stays indexable even if DNS is ever pointed back at Vercel.

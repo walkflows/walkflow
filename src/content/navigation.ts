@@ -68,6 +68,7 @@ export const mainNav: NavItem[] = [
       { label: "Consulting Firms", href: "/demos/consulting" },
     ],
   },
+  { label: "Blog", href: "/blog" },
   { label: "Contact", href: "/contact" },
 ];
 
@@ -111,4 +112,6 @@ export const footerNav = {
    *   Accessibility → /accessibility
    */
   legal: [{ label: "Privacy Policy", href: "/privacy" }] as { label: string; href: string }[],
+  /** Bottom-bar links that are not legal pages (added with the blog, Dec 2026). */
+  more: [{ label: "Blog", href: "/blog" }] as { label: string; href: string }[],
 };

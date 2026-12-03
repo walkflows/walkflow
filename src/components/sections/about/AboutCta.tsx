@@ -1,9 +1,14 @@
+import Link from "next/link";
 import { aboutCta } from "@/content/about";
+import { blogAboutLink } from "@/content/blog";
+import { hasPublishedPosts } from "@/lib/blog/data";
 import { Button } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
 import { Reveal } from "@/components/ui/Reveal";
 
-export function AboutCta() {
+export async function AboutCta() {
+  // The insights link only appears once at least one post is published (the page refreshes when a post is published).
+  const showBlogLink = await hasPublishedPosts();
   return (
     <section className="border-t border-white/10 bg-navy-deep px-5 py-20 sm:px-8 sm:py-28">
       <Reveal>
@@ -22,6 +27,13 @@ export function AboutCta() {
             <div className="mt-8 flex justify-center">
               <Button href={aboutCta.cta.href}>{aboutCta.cta.label}</Button>
             </div>
+            {showBlogLink && (
+              <p className="mt-6 text-sm">
+                <Link href={blogAboutLink.href} className="text-white/70 underline-offset-4 hover:text-orange hover:underline">
+                  {blogAboutLink.label}
+                </Link>
+              </p>
+            )}
           </Container>
         </div>
       </Reveal>

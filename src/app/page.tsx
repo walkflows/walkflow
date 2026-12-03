@@ -3,11 +3,15 @@ import { FAQ } from "@/components/sections/home/FAQ";
 import { FinalCta } from "@/components/sections/home/FinalCta";
 import { Hero } from "@/components/sections/home/Hero";
 import { Industries } from "@/components/sections/home/Industries";
+import { LatestPosts } from "@/components/sections/home/LatestPosts";
 import { PlatformsAndTools } from "@/components/sections/home/PlatformsAndTools";
 import { Process } from "@/components/sections/home/Process";
 import { Services } from "@/components/sections/home/Services";
 import { WhyWalkflow } from "@/components/sections/home/WhyWalkflow";
 import { homeSeo } from "@/content/home";
+
+// The "Latest from our blog" section reads published posts; refresh at least every 5 minutes (publishing also refreshes it at once).
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: homeSeo.title,
@@ -44,6 +48,7 @@ export default function HomePage() {
       <Process />
       <PlatformsAndTools />
       <FAQ />
+      <LatestPosts />
       <FinalCta />
     </>
   );
