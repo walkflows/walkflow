@@ -7,12 +7,14 @@
 set -euo pipefail
 REF="${1:?usage: build.sh <commit-or-branch>}"
 BASE=/opt/walkflow-web
-REPO=https://github.com/walkflows/walkflow.git
+REPO=git@github.com:walkflows/walkflow.git
+# Read-only deploy key (kept outside /root because the automatic release runs with ProtectHome=yes).
+SSH_CMD="ssh -i $BASE/ssh/deploy_key -o IdentitiesOnly=yes -o UserKnownHostsFile=$BASE/ssh/known_hosts -o StrictHostKeyChecking=yes"
 BUILD_CPUS="${BUILD_CPUS:-1.5}"
 BUILD_MEM="${BUILD_MEM:-3g}"
 
 mkdir -p "$BASE/src" "$BASE/builds"
-[ -d "$BASE/src/.git" ] || git clone --quiet "$REPO" "$BASE/src"
+[ -d "$BASE/src/.git" ] || git -c core.sshCommand="$SSH_CMD" clone --quiet -c core.sshCommand="$SSH_CMD" "$REPO" "$BASE/src"
 git -C "$BASE/src" fetch --quiet --tags origin '+refs/heads/*:refs/remotes/origin/*'
 SHA=$(git -C "$BASE/src" rev-parse --verify --quiet "origin/$REF^{commit}" || git -C "$BASE/src" rev-parse --verify "$REF^{commit}")
 SHORT=${SHA:0:7}

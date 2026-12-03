@@ -14,10 +14,20 @@ walkflow.tech {
 	header -Server
 	# The app answers 413 itself for bodies over its own limits (8 KB enquiry, 2 KB chat). Caddy only guards against
 	# huge uploads: a declared size of 1,000,000+ bytes gets 413 here; undeclared (chunked) bodies are capped at 1 MB.
-	@hugebody header_regexp Content-Length ^[0-9]{7,}$
+	# One exception: the signed-in admin's image upload may be up to 6 MB (the app limits images to 5 MB).
+	# Apply on the server with apply-admin-upload.sh.
+	@normal not path /api/admin/upload
+	@upload path /api/admin/upload
+	@hugebody {
+		not path /api/admin/upload
+		header_regexp Content-Length ^[0-9]{7,}$
+	}
 	respond @hugebody 413
-	request_body {
+	request_body @normal {
 		max_size 1MB
+	}
+	request_body @upload {
+		max_size 6MB
 	}
 	reverse_proxy 127.0.0.1:3101 {
 		# Overwrite (never append) with the real connecting address; the app trusts only this header.

@@ -17,8 +17,12 @@ flock -n 9 || { echo "RESULT: BUSY - another release is already running; nothing
 n8n_code() { curl -s -o /dev/null -m 10 -w '%{http_code}' http://127.0.0.1:5678/healthz || echo 000; }
 [ "$(n8n_code)" = 200 ] || echo "WARNING: n8n health check is not 200 before the release (not caused by this script)."
 
-echo "== 1/4 building $REF"
-"$BASE/build.sh" "$REF" || { echo "RESULT: FAIL - build failed, nothing was deployed"; exit 1; }
+echo "== 0/4 checking $REF (lint, type check, build, tests)"
+"$BASE/check.sh" "$REF" || { echo "RESULT: FAIL - checks failed, nothing was built or deployed"; exit 1; }
+SHA=$(cat "$BASE/last-checked")
+
+echo "== 1/4 building ${SHA:0:7} ($REF)"
+"$BASE/build.sh" "$SHA" || { echo "RESULT: FAIL - build failed, nothing was deployed"; exit 1; }
 SHORT=$(cat "$BASE/last-built")
 PREV=$(cat "$BASE/$ENVNAME/current.image" 2>/dev/null || echo none)
 
@@ -45,6 +49,12 @@ check "home mentions WALKFLOW" 1 "$("${CURL[@]}" $BASEURL/ | grep -c 'WALKFLOW' 
 check "security headers"     2 "$("${CURL[@]}" -D - -o /dev/null $BASEURL/ | grep -ciE '^(content-security-policy|strict-transport-security):')"
 check "enquiry GET refused 405" 405 "$("${CURL[@]}" -o /dev/null -w '%{http_code}' $BASEURL/api/enquiry)"
 check "oversized request 413"   413 "$("${CURL[@]}" -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' --data-binary @<(head -c 20000 /dev/zero | tr '\0' a) $BASEURL/api/enquiry)"
+check "blog page 200"             200 "$("${CURL[@]}" -o /dev/null -w '%{http_code}' $BASEURL/blog)"
+check "admin private when signed out" 307 "$("${CURL[@]}" -o /dev/null -w '%{http_code}' $BASEURL/admin)"
+check "admin sign-in page 200"    200 "$("${CURL[@]}" -o /dev/null -w '%{http_code}' $BASEURL/admin/login)"
+# The next two fail the release if the Supabase settings are missing from web.env (first) or build.env (second).
+check "admin connected (web.env)"   0 "$("${CURL[@]}" $BASEURL/admin/login | grep -c 'not connected to its database yet')"
+check "build knows Supabase (build.env)" 1 "$("${CURL[@]}" -D - -o /dev/null $BASEURL/ | grep -ciE '^content-security-policy:.*\.supabase\.co')"
 [ "$ENVNAME" = production ] && check "no noindex header" 0 "$("${CURL[@]}" -D - -o /dev/null $BASEURL/ | grep -ci '^x-robots-tag')"
 check "n8n still healthy"    200 "$(n8n_code)"
 [ "${SMOKE_FORCE_FAIL:-0}" = 1 ] && { echo "  FAIL (forced by SMOKE_FORCE_FAIL=1 for testing)"; fail=1; }

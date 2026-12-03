@@ -14,16 +14,17 @@ command -v python3 >/dev/null || { echo "python3 is missing"; exit 1; }
 git -C "$SRC" fetch -q origin '+refs/heads/master:refs/remotes/origin/master'
 get() { git -C "$SRC" show "origin/master:deploy/vps/$1"; }
 
-echo ">> backing up the current release.sh"
-cp -p "$BASE/release.sh" "$BASE/release.sh.bak-$(date -u +%Y%m%d-%H%M%S)"
+echo ">> backing up the current scripts"
+STAMP=$(date -u +%Y%m%d-%H%M%S)
+for f in release.sh build.sh check.sh auto-release.sh; do [ -f "$BASE/$f" ] && cp -p "$BASE/$f" "$BASE/$f.bak-$STAMP"; done
 
 echo ">> installing scripts and timer"
-get release.sh > "$BASE/release.sh.new"      && chmod 755 "$BASE/release.sh.new"      && mv "$BASE/release.sh.new" "$BASE/release.sh"
-get auto-release.sh > "$BASE/auto-release.sh.new" && chmod 755 "$BASE/auto-release.sh.new" && mv "$BASE/auto-release.sh.new" "$BASE/auto-release.sh"
+for f in check.sh build.sh release.sh auto-release.sh; do
+  get "$f" > "$BASE/$f.new" && bash -n "$BASE/$f.new" && chmod 755 "$BASE/$f.new" && mv "$BASE/$f.new" "$BASE/$f"
+done
 get walkflow-autorelease.service > /etc/systemd/system/walkflow-autorelease.service
 get walkflow-autorelease.timer   > /etc/systemd/system/walkflow-autorelease.timer
 get walkflow-deploy.logrotate    > /etc/logrotate.d/walkflow-deploy
-bash -n "$BASE/release.sh" && bash -n "$BASE/auto-release.sh"
 systemctl daemon-reload
 
 echo ">> self-test: running a Docker build inside the same sandbox the timer uses (nothing is released or changed)"
