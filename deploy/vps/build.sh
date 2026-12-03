@@ -7,12 +7,14 @@
 set -euo pipefail
 REF="${1:?usage: build.sh <commit-or-branch>}"
 BASE=/opt/walkflow-web
-REPO=https://github.com/walkflows/walkflow.git
+REPO=git@github.com:walkflows/walkflow.git
+# Read-only deploy key (kept outside /root because the automatic release runs with ProtectHome=yes).
+SSH_CMD="ssh -i $BASE/ssh/deploy_key -o IdentitiesOnly=yes -o UserKnownHostsFile=$BASE/ssh/known_hosts -o StrictHostKeyChecking=yes"
 BUILD_CPUS="${BUILD_CPUS:-1.5}"
 BUILD_MEM="${BUILD_MEM:-3g}"
 
 mkdir -p "$BASE/src" "$BASE/builds"
-[ -d "$BASE/src/.git" ] || git clone --quiet "$REPO" "$BASE/src"
+[ -d "$BASE/src/.git" ] || git -c core.sshCommand="$SSH_CMD" clone --quiet -c core.sshCommand="$SSH_CMD" "$REPO" "$BASE/src"
 git -C "$BASE/src" fetch --quiet --tags origin '+refs/heads/*:refs/remotes/origin/*'
 SHA=$(git -C "$BASE/src" rev-parse --verify --quiet "origin/$REF^{commit}" || git -C "$BASE/src" rev-parse --verify "$REF^{commit}")
 SHORT=${SHA:0:7}
@@ -22,8 +24,14 @@ rm -rf "$DIR"; mkdir -p "$DIR/src"
 git -C "$BASE/src" archive "$SHA" | tar -x -C "$DIR/src"
 
 # Public build-time values only (NEXT_PUBLIC_*). Secrets are never needed to build.
+# The Supabase address and anon key are public by design (the anon key can only do what Row Level Security allows).
+# The address is needed at build time because it is written into the Content-Security-Policy (blog images).
 WHATSAPP=""
+SUPABASE_URL=""
+SUPABASE_ANON=""
 [ -f "$BASE/build.env" ] && WHATSAPP=$(grep -E '^NEXT_PUBLIC_WHATSAPP_URL=' "$BASE/build.env" | cut -d= -f2- || true)
+[ -f "$BASE/build.env" ] && SUPABASE_URL=$(grep -E '^NEXT_PUBLIC_SUPABASE_URL=' "$BASE/build.env" | cut -d= -f2- || true)
+[ -f "$BASE/build.env" ] && SUPABASE_ANON=$(grep -E '^NEXT_PUBLIC_SUPABASE_ANON_KEY=' "$BASE/build.env" | cut -d= -f2- || true)
 
 echo ">> compiling in a limited container (cpus=$BUILD_CPUS mem=$BUILD_MEM)"
 docker run --rm --cpus="$BUILD_CPUS" --memory="$BUILD_MEM" --memory-swap="$BUILD_MEM" --pids-limit=512 \
@@ -31,6 +39,8 @@ docker run --rm --cpus="$BUILD_CPUS" --memory="$BUILD_MEM" --memory-swap="$BUILD
   -e BUILD_STANDALONE=1 -e NEXT_TELEMETRY_DISABLED=1 -e CI=1 \
   -e NODE_OPTIONS=--max-old-space-size=2048 \
   -e NEXT_PUBLIC_WHATSAPP_URL="$WHATSAPP" \
+  -e NEXT_PUBLIC_SUPABASE_URL="$SUPABASE_URL" \
+  -e NEXT_PUBLIC_SUPABASE_ANON_KEY="$SUPABASE_ANON" \
   node:24-bookworm-slim sh -c 'npm ci --ignore-scripts --no-audit --no-fund && npm run build'
 
 mkdir -p "$DIR/ctx/dist"

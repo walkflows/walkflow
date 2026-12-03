@@ -14,6 +14,7 @@ certificates). Vercel stays connected as a warm standby for the agreed 7-day rol
 
 ## Build and deploy (on the VPS)
 ```
+/opt/walkflow-web/check.sh <commit-or-branch>      # install, lint, build, type check and tests (release.sh runs this first)
 /opt/walkflow-web/build.sh <commit-or-branch>      # builds walkflow-web:<short-sha> in a CPU/RAM-capped container
 /opt/walkflow-web/deploy.sh staging <short-sha>     # starts/updates the stack, waits for "healthy"
 /opt/walkflow-web/rollback.sh staging               # returns to the previous image
@@ -56,7 +57,7 @@ Alert on the "unavailable" line (or on the Redis container not being `healthy`) 
 ## Oversized requests
 The app reads request bodies with a hard cap (enquiry 8 KB, chat 2 KB) and answers **413** itself, whether or not the client declared a
 Content-Length. Caddy adds a coarse guard: a declared size of 1,000,000+ bytes gets 413 at the proxy and undeclared (chunked) bodies are capped
-at 1 MB. (Caddy 2.6 reports a body over its own cap as 502, which is why the app's cap is lower and normal oversized requests never reach it.)
+at 1 MB. The one exception is `admin.walkflow.tech/api/admin/upload` (signed-in admin images), allowed up to 6 MB. (Caddy 2.6 reports a body over its own cap as 502, which is why the app's cap is lower and normal oversized requests never reach it.)
 
 ## Where is my change? (saved vs live)
 | Step | What happened | Is it live for visitors? |
@@ -68,17 +69,19 @@ at 1 MB. (Caddy 2.6 reports a body over its own cap as 502, which is why the app
 | `release.sh` ends with `RESULT: FAIL` | The server rolled back by itself | No (the previous version is still live) |
 Only the last PASS step changes what visitors see. Until you run it, `master` on GitHub can be ahead of the live site (this is normal).
 
-## Automatic releases (added 15 October 2026)
-**After the one-time install below, merging to `master` publishes by itself.** Flow: approved change merged into `master` -> GitHub's required "Vercel"
-check is green for that exact commit -> within ~2 minutes the VPS builds and releases it with the same `release.sh` (capped build, health wait, live
-smoke test, automatic rollback). Until the install has been run, deployment stays manual as described below.
-- **How it works (pull, not push):** `walkflow-autorelease.timer` runs `/opt/walkflow-web/auto-release.sh` on the server every 2 minutes. The server asks
-  GitHub's public API; **GitHub holds no key, token or login for the server and nothing new is opened to the internet.** SSH/Tailscale rules are unchanged.
+## Automatic releases (added 15 October 2026, release check changed December 2026)
+**After the one-time install below, merging to `master` publishes by itself.** Flow: approved change merged into `master` -> within ~2 minutes the
+VPS fetches it, **checks it itself** (`check.sh`: install, lint, build, type check and the offline tests, in a capped container with no settings or
+secrets) and releases it with the same `release.sh` (capped build, health wait, live smoke test, automatic rollback). Until the install has been run,
+deployment stays manual as described below.
+- **How it works (pull, not push):** `walkflow-autorelease.timer` runs `/opt/walkflow-web/auto-release.sh` on the server every 2 minutes. The server
+  fetches with a **read-only GitHub deploy key** (`/opt/walkflow-web/ssh/`, private half never leaves the server), so it keeps working if the
+  repository becomes private. **GitHub holds no key, token or login for the server and nothing new is opened to the internet.**
 - **Why there is no separate deploy user:** nobody logs in for this job. It runs from systemd (root, because `release.sh` reads the root-only `web.env` and
   uses Docker; a Docker-group deploy user would be root-equivalent anyway) with `NoNewPrivileges`, `ProtectHome` and `PrivateTmp`. No secret is in Git or logs.
-- **What it will not do:** release a commit whose "Vercel" check is not `success`; release anything that is not a descendant of the live commit (rewritten
+- **What it will not do:** release a commit that fails any check; release anything that is not a descendant of the live commit (rewritten
   history is refused); retry a commit that already failed (a newer commit is picked up normally); run two releases at once (`release.sh` holds
-  `/var/lock/walkflow-release.lock`, so a manual `release.sh` and the timer can never overlap).
+  `/var/lock/walkflow-release.lock`, so a manual `release.sh` and the timer can never overlap). Manual releases run the same checks.
 - **Why the service has its own state folder:** the timer's hardening hides `/root` (`ProtectHome=yes`), and Docker needs a writable config folder
   (the first release failed with `mkdir /root/.docker: read-only file system`). The unit therefore gets a private folder, `/var/lib/walkflow-autorelease`
   (`StateDirectory=`), with `HOME` and `DOCKER_CONFIG` pointing into it. No protection was loosened. `install-auto-release.sh` proves this before it
@@ -90,9 +93,9 @@ smoke test, automatic rollback). Until the install has been run, deployment stay
 - **Pause it:** `systemctl stop walkflow-autorelease.timer` (resume: `systemctl start ...`). Manual `release.sh` still works either way.
 - **One-time install** (Hostinger browser terminal, once, after the pull request adding these files is merged):
   `git -C /opt/walkflow-web/src fetch -q origin && bash <(git -C /opt/walkflow-web/src show origin/master:deploy/vps/install-auto-release.sh)`
-- **Tests:** `bash deploy/vps/tests/auto-release.test.sh` (decision logic with a stub release and a fake GitHub API).
-- **Limits:** GitHub's unauthenticated API allows 60 requests/hour per server address; the job calls it only when `master` has a new commit.
-  A merge with a red or missing check is never published; fix the check or merge a new commit.
+- **Tests:** `bash deploy/vps/tests/auto-release.test.sh` (decision logic with a stub release).
+- **Limits:** a check that fails for a passing reason (for example a package download error) also marks the commit as failed; run
+  `/opt/walkflow-web/release.sh production master` by hand, or re-run the install command to clear the marker.
 
 ## Publishing website changes (how it works now)
 **Manual release (still available; also the fallback). Without the automatic-release install above, nothing publishes when you merge.**
@@ -101,12 +104,21 @@ smoke test, automatic rollback). Until the install has been run, deployment stay
    (and blocks force-pushes and deleting `master`). Merging only updates the code in GitHub; the live site does not change yet.
 3. **Publish to the live site:** open PowerShell (Tailscale running) and run
    `ssh root@<vps>` (the server address you use over Tailscale), then `/opt/walkflow-web/release.sh production master`.
-   The script builds exactly that code in a capped container (about 1.5 minutes), swaps in the new website container (a few seconds of interruption),
-   runs a smoke test against the live site (home, contact, sitemap, 404, security headers, request limits, n8n health, no noindex) and
+   The script checks that code, builds it in a capped container (a few minutes in total), swaps in the new website container (a few seconds of interruption),
+   runs a smoke test against the live site (home, contact, sitemap, 404, security headers, request limits, blog, private admin on admin.walkflow.tech, database settings, n8n health, no noindex) and
    **rolls back by itself if any check fails**. It ends with `RESULT: PASS` or `RESULT: FAIL`.
 4. **Check it** in a browser and watch UptimeRobot stay green. To undo a published release at any time: `/opt/walkflow-web/rollback.sh production`.
 5. For risky changes, try them first on staging (tailnet only): `/opt/walkflow-web/release.sh staging <branch-or-sha>` then open `https://<vps>/` .
 The enquiry secret is never in Git; change it only with `/opt/walkflow-web/set-secret.sh production`.
+
+## The dashboard address (admin.walkflow.tech, added December 2026)
+- DNS: an A record `admin` pointing at the VPS. Caddy: its own block (see `Caddyfile.production.proposed`), applied once with
+  `deploy/vps/apply-admin-subdomain.sh` (checks DNS, backs up, validates, reloads, checks, restores by itself on failure).
+- It serves only `/admin`, `/api/admin` and static files; other addresses are sent back to walkflow.tech. `walkflow.tech/admin` redirects
+  there (302) and `walkflow.tech/api/admin` answers 404. It sends `noindex` and a `robots.txt` that disallows everything.
+- Setting `ADMIN_SITE_URL=https://admin.walkflow.tech` in `production/web.env`. Supabase redirect URL:
+  `https://admin.walkflow.tech/admin/auth/callback`.
+- Same website container as the public site; the production release smoke test checks this address too.
 
 ## Vercel during the rollback period
 - Vercel's Git integration is still connected, so every push still builds a Vercel preview and every merge to `master` still builds a Vercel production

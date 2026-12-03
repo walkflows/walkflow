@@ -4,6 +4,7 @@ import { FloatingWidgets } from "@/components/chat/FloatingWidgets";
 import { FreeCheckPopup } from "@/components/free-check/FreeCheckPopup";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
+import { PublicOnly } from "@/components/layout/PublicOnly";
 import { ScrollRestoration } from "@/components/layout/ScrollRestoration";
 import { unbounded, manrope, caveat } from "@/lib/fonts";
 import "./globals.css";
@@ -34,14 +35,18 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     >
       <body className="flex min-h-screen flex-col">
         <ScrollRestoration />
-        <Header />
+        <PublicOnly>
+          <Header />
+        </PublicOnly>
         <main id="main-content" className="flex-1">
           {children}
         </main>
-        <Footer />
-        <FloatingWidgets />
-        <FreeCheckPopup />
-        <AnalyticsProvider />
+        <PublicOnly>
+          <Footer />
+          <FloatingWidgets />
+          <FreeCheckPopup />
+          <AnalyticsProvider />
+        </PublicOnly>
       </body>
     </html>
   );

@@ -69,14 +69,14 @@ const post = async (body, opts = {}) => {
   try { json = JSON.parse(text); } catch { json = {}; }
   return { status: res.status, json, text };
 };
-const base = (id, extra = {}) => ({ submissionId: "web-" + id + "-0123456789abcdef", name: "TEST Person", email: "epagedesignstudio@gmail.com", company: "TEST Co", role: "", website: "", service: "web-design", industry: "clinics", timing: "asap", message: "TEST message", method: "email", ...extra });
+const base = (id, extra = {}) => ({ submissionId: "web-" + id + "-0123456789abcdef", name: "TEST Person", email: "test@example.com", company: "TEST Co", role: "", website: "", service: "web-design", industry: "clinics", timing: "asap", message: "TEST message", method: "email", ...extra });
 
 let r = await post(base("ok1"));
 check("Valid enquiry: 200 only after the receiver confirms the save", r.status === 200 && r.json.ok === true && r.json.duplicate === false && saved.has(base("ok1").submissionId), r);
 check("Secret sent only server-side as X-WalkFlow-Secret, never returned to the browser", seen.at(-1).headers["x-walkflow-secret"] === SECRET && !r.text.includes(SECRET));
 r = await post(base("ok1"));
 check("Retry with the same submission reference: success, marked duplicate, saved once", r.status === 200 && r.json.duplicate === true && [...saved.keys()].filter((k) => k === base("ok1").submissionId).length === 1, r);
-r = await post(base("ok2", { email: "epagedesignstudio@gmail.com" }));
+r = await post(base("ok2", { email: "test@example.com" }));
 check("New submission from the same email is a new enquiry", r.status === 200 && r.json.duplicate === false && saved.size === 2, r);
 r = await post(base("other", { industry: "other", otherIndustry: "Logistics" }));
 check("Other Industry is forwarded when industry is Other", r.status === 200 && seen.at(-1).body.otherIndustry === "Logistics", seen.at(-1).body);
@@ -122,7 +122,7 @@ for (let i = 0; i < 6; i++) results.push((await post(base("rate" + i), { ip: one
 check("Rate limit: 6th new submission from one visitor within 10 minutes is refused (429)", results.slice(0, 5).every((s) => s === 200) && results[5] === 429, results);
 r = await post(base("rate0"), { ip: one });
 check("…but a retry of an earlier submission from that visitor still goes through", r.status === 200 && r.json.duplicate === true, r);
-check("No form contents or secrets in the server log", !serverLog.includes("TEST message") && !serverLog.includes(SECRET) && !serverLog.includes("epagedesignstudio"), serverLog.slice(-500));
+check("No form contents or secrets in the server log", !serverLog.includes("TEST message") && !serverLog.includes(SECRET) && !serverLog.includes("test@example.com"), serverLog.slice(-500));
 
 next.kill();
 receiver.close();

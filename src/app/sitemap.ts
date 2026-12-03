@@ -2,13 +2,19 @@ import type { MetadataRoute } from "next";
 import { servicePages } from "@/content/services";
 import { privacyOpenItems } from "@/content/privacy";
 import { webDesignProjects } from "@/content/web-design-projects";
+import { getPublishedPosts } from "@/lib/blog/data";
 
 const BASE = "https://walkflow.tech";
+
+// Re-read the blog posts at least every few minutes (publishing also refreshes it at once).
+export const revalidate = 300;
 
 const staticRoutes = [
   "/",
   "/about",
   "/contact",
+  "/blog",
+  "/author/joshua-ayomide",
   "/industries",
   "/industries/real-estate",
   "/industries/home-services",
@@ -40,7 +46,16 @@ function projectRoutes(): string[] {
   return [...generic, ...webDesign];
 }
 
-export default function sitemap(): MetadataRoute.Sitemap {
+/** Published blog posts, with their real last-edited date. If the database cannot be read, the rest of the sitemap is still served. */
+async function blogEntries(): Promise<MetadataRoute.Sitemap> {
+  try {
+    return (await getPublishedPosts()).map((post) => ({ url: `${BASE}/blog/${post.slug}`, lastModified: new Date(post.updated_at) }));
+  } catch {
+    return [];
+  }
+}
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const routes = [...staticRoutes, ...projectRoutes()];
   // /privacy is included only once its draft review banner is cleared —
   // the page sets its own noindex until then (src/app/privacy/page.tsx), so
@@ -49,5 +64,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   // No lastModified on purpose: a build-time timestamp on every URL is not a real
   // "last changed" date and search engines learn to ignore it.
-  return routes.map((path) => ({ url: `${BASE}${path}` }));
+  return [...routes.map((path) => ({ url: `${BASE}${path}` })), ...(await blogEntries())];
 }

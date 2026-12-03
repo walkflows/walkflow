@@ -1,0 +1,121 @@
+{
+  "name": "WALKFLOW Blog Comment Alert (Telegram)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Blog comment alert\nThe WALKFLOW website posts here when a visitor leaves a blog comment.\n\nBefore activating:\n1. Webhook node: pick the credential \"WalkFlow Blog Comment Secret\" (Header Auth, name X-WalkFlow-Secret).\n2. Telegram node: pick your Telegram credential and replace YOUR_TELEGRAM_CHAT_ID.\n3. Save, then switch the workflow to Active.\n\nThe website never sends the visitor's email address.",
+        "height": 260,
+        "width": 420
+      },
+      "id": "5d6b1c0e-0a11-4c3e-9a51-000000000001",
+      "name": "Read me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-120, -140]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "walkflow-business/blog-comment",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "5d6b1c0e-0a11-4c3e-9a51-000000000002",
+      "name": "Website comment webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [360, 160],
+      "webhookId": "7c1f6f0a-3b3a-4f55-9a53-6f0d2b8f1c01",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "WalkFlow Blog Comment Secret"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "9f6d1c1e-6c52-4c1a-8f0e-000000000003",
+              "leftValue": "={{ $json.body.type }}",
+              "rightValue": "blog_comment",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "5d6b1c0e-0a11-4c3e-9a51-000000000003",
+      "name": "Is a blog comment?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [600, 160]
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "=New blog comment waiting for approval\n\nPost: {{ $json.body.post }}\nFrom: {{ $json.body.name }}\n\n\"{{ $json.body.comment }}\"\n\nReview it: {{ $json.body.reviewUrl }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "5d6b1c0e-0a11-4c3e-9a51-000000000004",
+      "name": "Send Telegram alert",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [840, 140],
+      "webhookId": "7c1f6f0a-3b3a-4f55-9a53-6f0d2b8f1c02",
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Website comment webhook": {
+      "main": [
+        [
+          {
+            "node": "Is a blog comment?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is a blog comment?": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "tags": []
+}
