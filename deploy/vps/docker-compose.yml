@@ -22,6 +22,8 @@ services:
     read_only: true
     tmpfs:
       - /tmp:size=64m
+      # Next.js saves refreshed pages here. In memory only, so a new release never reads pages left by an older one.
+      - /app/.next/server/route-cache:size=64m,uid=1000,gid=1000
     volumes:
       - web_cache:/app/.next/cache
     cap_drop: [ALL]

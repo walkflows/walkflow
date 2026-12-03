@@ -60,15 +60,19 @@ export async function submitComment(slug: string, name: string, email: string, b
 /**
  * Telegram alert through n8n. Best effort: it can never block or fail a comment. Sends the post, the name and the start of the
  * comment (no email address). Needs N8N_COMMENT_WEBHOOK_URL (https) and a secret (N8N_COMMENT_SECRET, or the enquiry secret).
+ * A failed alert is written to the server log without the address, the secret, the visitor's name or the comment. The raw
+ * error message is never logged, because a bad header value can be quoted in it.
  */
 export async function notifyNewComment(info: { slug: string; postTitle: string; name: string; comment: string }): Promise<void> {
   const url = process.env.N8N_COMMENT_WEBHOOK_URL;
   const secret = process.env.N8N_COMMENT_SECRET || process.env.N8N_ENQUIRY_SECRET;
-  if (!url || !secret || !/^https:\/\//.test(url)) return;
+  const failed = (reason: string) => console.error(`[comment-alert] not sent: ${reason}`);
+  if (!url && !secret) return; // alerts are not set up here (for example staging)
+  if (!url || !secret || !/^https:\/\//.test(url)) return failed("the webhook address or secret is missing, or the address is not https");
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 5000);
   try {
-    await fetch(url, {
+    const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-WalkFlow-Secret": secret },
       body: JSON.stringify({
@@ -82,8 +86,12 @@ export async function notifyNewComment(info: { slug: string; postTitle: string; 
       signal: controller.signal,
       cache: "no-store",
     });
-  } catch {
-    // ignored on purpose
+    if (!res.ok) failed(`n8n answered ${res.status}`);
+  } catch (error) {
+    // Never thrown further: an alert problem must not affect the comment.
+    const e = error as { name?: string; cause?: { code?: string } };
+    const odd = /[^!-~]/.test(url + secret) ? " (a setting contains a space or an invisible character)" : "";
+    failed(`${e.name ?? "Error"} ${e.cause?.code ?? ""}`.trim() + odd);
   } finally {
     clearTimeout(timer);
   }

@@ -12,12 +12,12 @@ The uncommitted new-project cards are NOT part of this release.
 | B | Server release check, deploy-key support; commit and push the branch | PC, GitHub | **Done** (`ec5dc5b`; `master` unchanged) |
 | C | Read-only deploy key | VPS, GitHub | **Done** |
 | D | DNS record for `admin.walkflow.tech` | Hostinger | **Done** (resolves to `195.35.24.35`; no AAAA, no CAA) |
-| E | Dashboard code changes for the new address; test, commit, push | PC, GitHub | Written and tested; **commit and push need your OK** |
-| F | Settings (env values) | VPS | Needs your OK |
-| G | Sign-in addresses | Supabase dashboard | Needs your OK |
-| H | Install new scripts, release to staging, test | VPS | Needs your OK |
-| I | Caddy: new admin address, certificate, redirect, upload limit (one script) | VPS | Needs your OK |
-| J | Pull request, merge, release production, test live | GitHub, VPS | Needs your OK |
+| E | Dashboard code changes for the new address; test, commit, push | PC, GitHub | **Done** (`57889b2`; `master` unchanged) |
+| F | Settings (env values) | VPS | **Done** (checked; backups `.bak-step0`; no service-role key) |
+| G | Sign-in addresses | Supabase dashboard | **Done** (confirmed by owner) |
+| H | Install new scripts, release to staging, test | VPS | **Done** (`b1598df`, all checks passed, blog refresh confirmed, no log errors) |
+| I | Caddy: new admin address, certificate, redirect, upload limit (one script) | VPS | **Done** (PASS; backup `/root/migration-backups/20261203-163329-before-admin-subdomain`) |
+| J | Pull request, merge, release production, test live | GitHub, VPS | **Released** (`5423325`, PR #44). Live sign-in, publishing, likes and comments work. Telegram alert fixed (invisible character in the server secret). Follow-up: alert failure logging and page cache folder, staging first |
 | K | Turn automatic releases back on | VPS | Needs your OK |
 
 ## C. Read-only deploy key
@@ -124,6 +124,10 @@ temporary post, then delete it. Then:
 docker logs --since 30m walkflow-web-staging-web-1 2>&1 | grep -iE "EROFS|read-only|error" | tail -n 20
 ```
 Staging cannot test the new address or the redirect (it is reached by IP). Those are tested live in Parts I and J.
+
+**Found 3 December:** signing in cannot work on staging. Cloudflare, in front of Supabase, answers 403 when the sign-in return address
+is a bare IP number; domain and localhost addresses pass. Decided: no sign-in on staging. Instead publish a test post from localhost
+(same database) and check that staging's `/blog` refreshes (up to 5 minutes), then test the real sign-in live in Part J.
 
 ## I. Caddy (one script, run once)
 New block, added to `/etc/caddy/Caddyfile`:

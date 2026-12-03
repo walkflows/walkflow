@@ -43,7 +43,7 @@ await new Promise((r) => redis.listen(4597, "127.0.0.1", r));
 
 async function start(port, env) {
   const e = { ...process.env, ...env };
-  for (const k of ["N8N_ENQUIRY_WEBHOOK_URL", "N8N_ENQUIRY_SECRET", "VERCEL", "ENQUIRY_TEST_RECEIVER", "UPSTASH_REDIS_REST_URL", "KV_REST_API_URL"]) delete e[k];
+  for (const k of ["N8N_ENQUIRY_WEBHOOK_URL", "N8N_ENQUIRY_SECRET", "VERCEL", "ENQUIRY_TEST_RECEIVER", "UPSTASH_REDIS_REST_URL", "KV_REST_API_URL"]) e[k] = ""; // blank, not deleted: `next start` would refill a deleted name from .env.local
   const child = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(port), "-H", "127.0.0.1"], { env: e, stdio: ["ignore", "pipe", "pipe"] });
   const logs = { text: "" };
   child.stdout.on("data", (d) => (logs.text += d));
