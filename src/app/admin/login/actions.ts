@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { trustedClientIp } from "@/lib/client-ip";
 import { sharedRateLimit } from "@/lib/shared-rate-limit";
+import { describeAuthError } from "@/lib/supabase/describe-auth-error";
 import { createSessionClient } from "@/lib/supabase/session";
 import { adminOrigin, isAdminEmail } from "@/lib/blog/config";
 
@@ -46,6 +47,10 @@ export async function requestLoginLink(_prev: LoginState, formData: FormData): P
     email,
     options: { shouldCreateUser: false, emailRedirectTo: `${adminOrigin()}/admin/auth/callback` },
   });
-  if (error) return { status: "error", message: "The sign-in email could not be sent. Please try again in a few minutes." };
+  if (error) {
+    // The visitor gets a general message; the real reason goes to the server log, without the email address.
+    console.error(`[admin-login] sign-in email failed: ${describeAuthError(error)}`);
+    return { status: "error", message: "The sign-in email could not be sent. Please try again in a few minutes." };
+  }
   return same;
 }
