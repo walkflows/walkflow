@@ -50,11 +50,21 @@ check "security headers"     2 "$("${CURL[@]}" -D - -o /dev/null $BASEURL/ | gre
 check "enquiry GET refused 405" 405 "$("${CURL[@]}" -o /dev/null -w '%{http_code}' $BASEURL/api/enquiry)"
 check "oversized request 413"   413 "$("${CURL[@]}" -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' --data-binary @<(head -c 20000 /dev/zero | tr '\0' a) $BASEURL/api/enquiry)"
 check "blog page 200"             200 "$("${CURL[@]}" -o /dev/null -w '%{http_code}' $BASEURL/blog)"
-check "admin private when signed out" 307 "$("${CURL[@]}" -o /dev/null -w '%{http_code}' $BASEURL/admin)"
-check "admin sign-in page 200"    200 "$("${CURL[@]}" -o /dev/null -w '%{http_code}' $BASEURL/admin/login)"
+# The dashboard lives on admin.walkflow.tech in production; staging has only one address.
+if [ "$ENVNAME" = production ]; then ACURL=(curl -s -m 20 --resolve admin.walkflow.tech:443:127.0.0.1); ADMINURL=https://admin.walkflow.tech
+else ACURL=("${CURL[@]}"); ADMINURL=$BASEURL; fi
+# Fails if ADMIN_SITE_URL is missing or wrong in web.env (the redirect would point somewhere else).
+check "admin private when signed out" "307 $ADMINURL/admin/login" "$("${ACURL[@]}" -o /dev/null -w '%{http_code} %{redirect_url}' $ADMINURL/admin)"
+check "admin sign-in page 200"    200 "$("${ACURL[@]}" -o /dev/null -w '%{http_code}' $ADMINURL/admin/login)"
 # The next two fail the release if the Supabase settings are missing from web.env (first) or build.env (second).
-check "admin connected (web.env)"   0 "$("${CURL[@]}" $BASEURL/admin/login | grep -c 'not connected to its database yet')"
+check "admin connected (web.env)"   0 "$("${ACURL[@]}" $ADMINURL/admin/login | grep -c 'not connected to its database yet')"
 check "build knows Supabase (build.env)" 1 "$("${CURL[@]}" -D - -o /dev/null $BASEURL/ | grep -ciE '^content-security-policy:.*\.supabase\.co')"
+if [ "$ENVNAME" = production ]; then
+  check "walkflow.tech/admin redirects" "302 https://admin.walkflow.tech/admin/blog" "$("${CURL[@]}" -o /dev/null -w '%{http_code} %{redirect_url}' $BASEURL/admin/blog)"
+  check "admin upload closed on walkflow.tech" 404 "$("${CURL[@]}" -o /dev/null -w '%{http_code}' -X POST $BASEURL/api/admin/upload)"
+  check "admin address says noindex" 1 "$("${ACURL[@]}" -D - -o /dev/null $ADMINURL/admin/login | grep -ci '^x-robots-tag: *noindex' | sed 's/^[1-9][0-9]*$/1/')"
+  check "public page on admin address redirects" "302 https://walkflow.tech/contact" "$("${ACURL[@]}" -o /dev/null -w '%{http_code} %{redirect_url}' $ADMINURL/contact)"
+fi
 [ "$ENVNAME" = production ] && check "no noindex header" 0 "$("${CURL[@]}" -D - -o /dev/null $BASEURL/ | grep -ci '^x-robots-tag')"
 check "n8n still healthy"    200 "$(n8n_code)"
 [ "${SMOKE_FORCE_FAIL:-0}" = 1 ] && { echo "  FAIL (forced by SMOKE_FORCE_FAIL=1 for testing)"; fail=1; }

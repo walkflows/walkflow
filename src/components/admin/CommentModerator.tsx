@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { deleteComment, replyToComment, setCommentApproved, type CommentResult } from "@/app/admin/(dashboard)/comments/actions";
@@ -45,9 +44,9 @@ export function CommentModerator({ comment }: { comment: AdminComment }) {
           <p className="mt-0.5 text-xs text-muted">
             {formatDate(comment.created_at)} on{" "}
             {comment.post ? (
-              <Link href={`/blog/${comment.post.slug}`} target="_blank" className="font-medium text-ink underline underline-offset-2">
+              <a href={`/blog/${comment.post.slug}`} target="_blank" rel="noopener" className="font-medium text-ink underline underline-offset-2">
                 {comment.post.title}
-              </Link>
+              </a>
             ) : (
               "a deleted post"
             )}

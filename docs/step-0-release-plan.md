@@ -1,51 +1,24 @@
-# Step 0: release the blog and admin (PLAN, nothing applied yet)
+# Step 0: release the blog and the admin dashboard on admin.walkflow.tech
 
-Written 3 December 2026. Release candidate: the 5 commits on `site-update-dec-2026` (`17156b2`..`adc6e7c`) plus a new deploy commit
-described in part B. The uncommitted new-project cards are NOT part of this release.
+Updated 3 December 2026 to include Prompt 6. **So far only Parts A, C (server and GitHub deploy key) and D (DNS) have changed anything outside this PC and the branch. Supabase is unchanged.**
+The uncommitted new-project cards are NOT part of this release.
 
-**Do not run these commands yet.** We go through them one part at a time. "VPS" = the Hostinger browser terminal.
-No secret is ever pasted into chat.
+"VPS" = the Hostinger browser terminal. No secret is ever pasted into chat. We go one part at a time.
 
-## Checked so far (on the PC, clean copy of `adc6e7c`, no settings)
-Lint, type check, production build, and the blog (27), enquiry (26), free-check (14), security (25) and self-hosting (13) tests all pass.
-`npm audit` (live packages): 0 vulnerabilities. Not yet checked: the same tests on Linux, and blog page refreshing inside the
-read-only container on the VPS. Both are proven on staging (part F).
-
-## Order
-| Part | What | Where | Needs your OK |
+## Where we are
+| Part | What | Where | State |
 |---|---|---|---|
-| A | Pause automatic releases | VPS | Yes |
-| B | New deploy files, commit, push the branch (not `master`) | PC, GitHub | Yes (commit and push) |
-| C | Read-only deploy key | VPS, GitHub | Yes |
-| D | Settings (env values) | VPS | Yes |
-| E | Sign-in addresses | Supabase dashboard | Yes |
-| F | Install new scripts, release to staging, test | VPS | Yes |
-| G | Allow 6 MB image uploads in Caddy | VPS | Yes |
-| H | Pull request, merge, release production, test live | GitHub, VPS | Yes (merge and release) |
-| I | Turn automatic releases back on | VPS | Yes |
-
-## A. Pause automatic releases (first, so nothing releases half-configured)
-```
-systemctl disable --now walkflow-autorelease.timer
-systemctl is-active walkflow-autorelease.timer
-```
-Expected: `inactive`. The live site is not affected.
-
-## B. Release check: what replaces the "Vercel" check
-Today the VPS releases a `master` commit only if GitHub says the "Vercel" check passed. That is read without logging in, so it stops
-working if the repository becomes private, and you do not host on Vercel.
-
-New rule: **the VPS runs the checks itself** before it releases anything.
-- New `deploy/vps/check.sh`: in a throwaway container with the same CPU and memory caps and no settings or secrets:
-  `npm ci`, lint, type check, build, and the five tests above.
-- `release.sh` runs `check.sh` first. If anything fails: `RESULT: FAIL`, nothing is deployed. Manual releases are checked too.
-- `auto-release.sh` no longer asks GitHub's API. It still refuses rewritten history and never retries a failed commit.
-- `release.sh` live smoke test also checks: `/blog` loads, `/admin/login` loads, signed-out `/admin` is redirected.
-- `build.sh` uses the SSH repository address.
-- Update `deploy/vps/tests/auto-release.test.sh` and `docs/vps-deployment.md`.
-- Expected cost: a release takes a few minutes longer (estimate, measured on staging).
-
-No GitHub token is needed. GitHub's own rule still requires "Vercel" to merge into `master`; it stays as it is for now.
+| A | Pause automatic releases | VPS | **Done** (`inactive`) |
+| B | Server release check, deploy-key support; commit and push the branch | PC, GitHub | **Done** (`ec5dc5b`; `master` unchanged) |
+| C | Read-only deploy key | VPS, GitHub | **Done** |
+| D | DNS record for `admin.walkflow.tech` | Hostinger | **Done** (resolves to `195.35.24.35`; no AAAA, no CAA) |
+| E | Dashboard code changes for the new address; test, commit, push | PC, GitHub | Written and tested; **commit and push need your OK** |
+| F | Settings (env values) | VPS | Needs your OK |
+| G | Sign-in addresses | Supabase dashboard | Needs your OK |
+| H | Install new scripts, release to staging, test | VPS | Needs your OK |
+| I | Caddy: new admin address, certificate, redirect, upload limit (one script) | VPS | Needs your OK |
+| J | Pull request, merge, release production, test live | GitHub, VPS | Needs your OK |
+| K | Turn automatic releases back on | VPS | Needs your OK |
 
 ## C. Read-only deploy key
 The private half is created on the VPS and never leaves it. It can only read this one repository.
@@ -73,100 +46,175 @@ systemd-run --wait --pipe --quiet --collect -p ProtectHome=yes -p PrivateTmp=yes
 ```
 Undo: `git -C /opt/walkflow-web/src remote set-url origin https://github.com/walkflows/walkflow.git`
 
-Making the repository private is NOT part of Step 0. It is a separate decision once this key has worked for a few releases.
+Making the repository private is NOT part of Step 0.
 
-## D. Settings on the VPS
+## D. DNS record (Hostinger hPanel > Domains > walkflow.tech > DNS records > Add record)
+| Type | Name | Points to | TTL |
+|---|---|---|---|
+| A | `admin` | `195.35.24.35` | 300 |
+
+`195.35.24.35` is what `walkflow.tech` resolves to today; check it matches the `@` A record you see in the panel. Add no AAAA record
+(the main domain has none). Change no other record. If the panel shows CAA records, they must allow `letsencrypt.org`.
+
+Check from the PC after a few minutes (PowerShell): `Resolve-DnsName admin.walkflow.tech -Type A`
+
+The record must exist before Part I, or no certificate can be issued. Note: certificates are listed in public logs, so the address
+itself is not a secret. The sign-in is what protects it.
+
+## E. Dashboard code changes (PC)
+| Change | Detail |
+|---|---|
+| New server setting `ADMIN_SITE_URL` | Used for the sign-in email link, the redirects after sign-in and the "review comment" link in the Telegram alert. Unset = same as the site, so localhost works as now |
+| Login cookie | Sent only to `admin.walkflow.tech` (no `Domain` attribute), `HttpOnly`, `Secure` (on the live site), `SameSite=Lax`, `Path=/`, expires after 7 days without use. Signing out still deletes it at once |
+| Links from the dashboard to public pages | Plain links, so they open on `walkflow.tech` |
+| Live smoke test in `release.sh` | Production: admin checks run against `admin.walkflow.tech`, plus the redirect, the `noindex` header and the public-page redirect |
+| Caddy script | `apply-admin-subdomain.sh` replaces `apply-admin-upload.sh` |
+| Docs and examples | `.env.example`, `web.env.example`, `admin-dashboard.md`, `vps-deployment.md` |
+
+Dashboard paths stay `/admin/...` (for example `https://admin.walkflow.tech/admin/blog`). Opening `https://admin.walkflow.tech` goes there.
+You get the test results and approve before the commit and push.
+
+## F. Settings on the VPS
 Back up first (the copies stay readable by root only):
 ```
 cp -p /opt/walkflow-web/build.env /opt/walkflow-web/build.env.bak-step0
 cp -p /opt/walkflow-web/production/web.env /opt/walkflow-web/production/web.env.bak-step0
 cp -p /opt/walkflow-web/staging/web.env /opt/walkflow-web/staging/web.env.bak-step0
 ```
-Add these lines with `nano <file>` (no quotes, no spaces around `=`). Existing lines stay as they are.
+Add these with `nano <file>` (no quotes, no spaces around `=`). Existing lines stay.
 
-| Name | `build.env` | `production/web.env` | `staging/web.env` | Where you copy the value from |
+| Name | `build.env` | `production/web.env` | `staging/web.env` | Where the value comes from |
 |---|---|---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | yes | yes | yes | Supabase project "WALKFLOW WEBSITE": only `https://<ref>.supabase.co` |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | yes | yes | yes | Same project, the public (anon) key |
 | `ADMIN_EMAIL` | no | yes | yes | Your admin sign-in address |
 | `NEXT_PUBLIC_SITE_URL` | no | `https://walkflow.tech` | `https://100.65.217.96` | Typed as shown |
+| `ADMIN_SITE_URL` | no | `https://admin.walkflow.tech` | `https://100.65.217.96` | Typed as shown |
 | `N8N_COMMENT_WEBHOOK_URL` | no | yes | leave empty | n8n, blog comment workflow, Production URL |
 | `N8N_COMMENT_SECRET` | no | yes | leave empty | The value in the n8n Header Auth credential that workflow uses |
 
-**Never add `SUPABASE_SERVICE_ROLE_KEY` anywhere on the server.**
+`build.env` also keeps its existing `NEXT_PUBLIC_WHATSAPP_URL`. **Never add `SUPABASE_SERVICE_ROLE_KEY` anywhere on the server.**
 
-Check what is set, showing names only, never values:
+Check what is set, showing names only:
 ```
 for f in /opt/walkflow-web/build.env /opt/walkflow-web/production/web.env /opt/walkflow-web/staging/web.env; do echo "== $f"; awk -F= '/^[A-Z0-9_]+=/{print $1, (length($0)>length($1)+1?"set":"EMPTY")}' "$f"; done
 ```
-The running site reads new settings only at the next release.
 
-## E. Supabase sign-in addresses (Authentication > URL Configuration)
-- Site URL: `https://walkflow.tech`
-- Redirect URLs: add `https://walkflow.tech/admin/auth/callback` and, for testing, `https://100.65.217.96/admin/auth/callback`.
-  Keep the localhost one. The staging one is removed after part H.
+## G. Supabase (Authentication > URL Configuration)
+| Setting | Value |
+|---|---|
+| Site URL | `https://admin.walkflow.tech` |
+| Redirect URL, live | `https://admin.walkflow.tech/admin/auth/callback` |
+| Redirect URL, staging (remove after Part J) | `https://100.65.217.96/admin/auth/callback` |
+| Redirect URL, localhost | `http://localhost:3000/admin/auth/callback` |
 
-No database changes: `0005` to `0008` are already applied to this project. Staging and production use the same database.
+Remove any `walkflow.tech/admin/...` redirect URL. No database changes: `0005` to `0008` are already applied. Staging and production use
+the same database.
 
-## F. Install the new scripts and test on staging
+## H. Install the new scripts and test on staging
 ```
 cd /opt/walkflow-web && for f in build.sh release.sh auto-release.sh; do cp -p $f $f.bak-step0; done
 git -C /opt/walkflow-web/src fetch -q origin
-for f in check.sh build.sh release.sh auto-release.sh apply-admin-upload.sh; do git -C /opt/walkflow-web/src show origin/site-update-dec-2026:deploy/vps/$f > /opt/walkflow-web/$f.new && bash -n /opt/walkflow-web/$f.new && chmod 755 /opt/walkflow-web/$f.new && mv /opt/walkflow-web/$f.new /opt/walkflow-web/$f; done
+for f in check.sh build.sh release.sh auto-release.sh apply-admin-subdomain.sh; do git -C /opt/walkflow-web/src show origin/site-update-dec-2026:deploy/vps/$f > /opt/walkflow-web/$f.new && bash -n /opt/walkflow-web/$f.new && chmod 755 /opt/walkflow-web/$f.new && mv /opt/walkflow-web/$f.new /opt/walkflow-web/$f; done
 /opt/walkflow-web/release.sh staging site-update-dec-2026
 ```
-Expected: `RESULT: PASS`. Then, with Tailscale on, open `https://100.65.217.96/blog`, sign in at `/admin`, and publish, edit and
-unpublish a temporary post (then delete it). Staging shares the database, so a published test post is also stored for the live site,
-which cannot show the blog until part H. Then:
+Expected: `RESULT: PASS`. With Tailscale on, open `https://100.65.217.96/blog`, sign in at `/admin`, publish, edit and unpublish a
+temporary post, then delete it. Then:
 ```
 docker logs --since 30m walkflow-web-staging-web-1 2>&1 | grep -iE "EROFS|read-only|error" | tail -n 20
 ```
+Staging cannot test the new address or the redirect (it is reached by IP). Those are tested live in Parts I and J.
 
-## G. Larger image uploads (Caddy)
-Caddy currently refuses any request over 1 MB, but the blog editor accepts images up to 5 MB. Only the upload address gets a higher cap:
+## I. Caddy (one script, run once)
+New block, added to `/etc/caddy/Caddyfile`:
 ```
-walkflow.tech {
-	header -Server
+admin.walkflow.tech {
+	header {
+		-Server
+		X-Robots-Tag "noindex, nofollow, noarchive"
+	}
 	@normal not path /api/admin/upload
 	@upload path /api/admin/upload
-	@hugebody {
-		not path /api/admin/upload
-		header_regexp Content-Length ^[0-9]{7,}$
-	}
-	respond @hugebody 413
 	request_body @normal {
 		max_size 1MB
 	}
 	request_body @upload {
 		max_size 6MB
 	}
-	reverse_proxy 127.0.0.1:3101 {
-		header_up X-WF-Client-IP {remote_host}
-		header_up -X-Forwarded-For
-		header_up -X-Real-IP
+	route {
+		@hugebody {
+			not path /api/admin/upload
+			header_regexp Content-Length ^[0-9]{7,}$
+		}
+		respond @hugebody 413
+		@robots path /robots.txt
+		respond @robots "User-agent: *
+Disallow: /
+" 200
+		@root path /
+		redir @root /admin 302
+		@public not path /admin /admin/* /api/admin/* /_next/* *.ico *.png *.svg *.jpg *.jpeg *.webp *.woff2 *.webmanifest
+		redir @public https://walkflow.tech{uri} 302
+		reverse_proxy 127.0.0.1:3101 {
+			header_up X-WF-Client-IP {remote_host}
+			header_up -X-Forwarded-For
+			header_up -X-Real-IP
+		}
 	}
 }
 ```
-Caddy also serves n8n, so this is applied by a script that backs up the file, runs `caddy validate`, reloads, checks the website and n8n,
-and restores the backup by itself if anything fails. The `www`, staging and n8n blocks are not touched. First look (changes nothing),
-then apply:
+Two lines of rules added inside the existing `walkflow.tech` block (its 1 MB limit stays; the bigger upload limit lives only on the
+admin address):
 ```
-/opt/walkflow-web/apply-admin-upload.sh --show
-/opt/walkflow-web/apply-admin-upload.sh
+	@admin path /admin /admin/*
+	redir @admin https://admin.walkflow.tech{uri} 302
+	@adminapi path /api/admin/*
+	respond @adminapi 404
 ```
+- **SSL:** Caddy requests and renews the Let's Encrypt certificate by itself and redirects HTTP to HTTPS. No file or key to manage.
+- **Redirect code:** 302 (temporary), so browsers do not remember it if we ever undo it.
+- **Safety:** the script first checks the DNS record, backs up the Caddyfile, runs `caddy validate`, reloads, waits for the certificate,
+  checks the website, the redirect, the `noindex` header and n8n, and restores the backup by itself if anything fails. The `www`,
+  staging and n8n blocks are not touched.
 
-## H. Production
-1. You read the new blog paragraph on the privacy page (it goes live with this). Any post already marked Published will be visible.
+```
+/opt/walkflow-web/apply-admin-subdomain.sh --show
+/opt/walkflow-web/apply-admin-subdomain.sh
+```
+`--show` only prints the current `walkflow.tech` block. This runs before Part J; until then the admin address answers "not found",
+which loses nothing because the dashboard is not live yet.
+
+## Noindex (three layers)
+1. Every dashboard page says `noindex` itself (already built).
+2. The website sends `X-Robots-Tag: noindex` on `/admin` and `/api/admin` (already built).
+3. Caddy sends the same header on everything on `admin.walkflow.tech` and serves a `robots.txt` that disallows all.
+The dashboard is not in the sitemap, and analytics, chat and pop-up do not load on it.
+
+## J. Production
+1. Read the new blog paragraph on the privacy page (it goes live now). Any post already marked Published will be visible.
 2. Pull request from `site-update-dec-2026` into `master`; you approve the merge.
 3. `/opt/walkflow-web/release.sh production master` ends with `RESULT: PASS` (it rolls back by itself on failure).
-4. Live checks: home, contact, `/blog`; admin sign-in from your email; temporary post with an image over 1 MB, publish, see it, comment
-   (Telegram alert arrives), approve, unpublish, delete.
-5. Undo: `/opt/walkflow-web/rollback.sh production`, and restore the `.bak-step0` files if a setting is the cause.
+4. Live checks: home, contact, `/blog`; `walkflow.tech/admin` lands on `admin.walkflow.tech`; sign in from your email (open the link in
+   the same browser); temporary post with an image over 1 MB, publish, see it on `walkflow.tech`, comment (Telegram alert arrives with
+   the admin link), approve, unpublish, delete; sign out.
+5. Remove the staging redirect URL in Supabase.
+6. Undo: `/opt/walkflow-web/rollback.sh production`. Caddy and the `.bak-step0` setting files can be restored separately.
 
-## I. Turn automatic releases back on
-Record what is live, then enable the timer:
+## K. Turn automatic releases back on
 ```
 printf '%s %s manual\n' "$(git -C /opt/walkflow-web/src rev-parse origin/master)" "$(date -u +%FT%TZ)" > /opt/walkflow-web/auto-release/deployed-commit.txt
 systemctl enable --now walkflow-autorelease.timer
 tail -n 5 /var/log/walkflow-deploy.log
 ```
+
+## Release check (built in Part B)
+The VPS runs `npm ci`, lint, build, type check and five tests itself, in a capped container with no settings, before every release.
+It no longer reads the "Vercel" status. GitHub's own rule still requires "Vercel" to merge into `master`.
+
+## Tested so far (PC only)
+Clean copy of the pushed commits plus the Part E changes (no new project cards): lint, type check, build and 105 tests pass.
+Local build with database settings: signed-out `/admin` and the sign-in callback redirect to `https://admin.walkflow.tech/...`,
+`noindex` header present, blog loads, signed-out upload refused (401). Cookie settings checked. Release decision test 12/12.
+Dry run of the Caddy script on the repository copy gives the expected file. **Not yet tested:** `check.sh` in Docker on Linux, Caddy
+itself (the script runs `caddy validate` on the server and checks every rule after applying, restoring the backup on failure),
+a real sign-in with the new cookie settings (staging), and blog page refreshing inside the read-only container (staging).

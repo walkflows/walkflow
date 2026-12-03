@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { trustedClientIp } from "@/lib/client-ip";
 import { sharedRateLimit } from "@/lib/shared-rate-limit";
 import { createSessionClient } from "@/lib/supabase/session";
-import { isAdminEmail, siteOrigin } from "@/lib/blog/config";
+import { adminOrigin, isAdminEmail } from "@/lib/blog/config";
 
 export type LoginState = { status: "idle" | "sent" | "error"; message: string };
 
@@ -44,7 +44,7 @@ export async function requestLoginLink(_prev: LoginState, formData: FormData): P
   if (!db) return { status: "error", message: "The dashboard is not connected to its database yet." };
   const { error } = await db.auth.signInWithOtp({
     email,
-    options: { shouldCreateUser: false, emailRedirectTo: `${siteOrigin()}/admin/auth/callback` },
+    options: { shouldCreateUser: false, emailRedirectTo: `${adminOrigin()}/admin/auth/callback` },
   });
   if (error) return { status: "error", message: "The sign-in email could not be sent. Please try again in a few minutes." };
   return same;

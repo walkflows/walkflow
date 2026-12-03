@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { createPublicClient } from "@/lib/supabase/public";
 import type { PublicComment } from "./comment-types";
-import { siteOrigin } from "./config";
+import { adminOrigin, siteOrigin } from "./config";
 
 export { COMMENT_LIMITS, type PublicComment } from "./comment-types";
 
@@ -77,7 +77,7 @@ export async function notifyNewComment(info: { slug: string; postTitle: string; 
         postUrl: `${siteOrigin()}/blog/${info.slug}`,
         name: info.name,
         comment: info.comment.slice(0, 300),
-        reviewUrl: `${siteOrigin()}/admin/comments`,
+        reviewUrl: `${adminOrigin()}/admin/comments`,
       }),
       signal: controller.signal,
       cache: "no-store",

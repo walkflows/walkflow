@@ -144,9 +144,9 @@ export function PostEditor({ post, categories, services, relatedService }: Props
             {message.kind === "ok" && status === "published" && slug && (
               <>
                 {" "}
-                <Link href={`/blog/${slug}`} target="_blank" className="underline">
+                <a href={`/blog/${slug}`} target="_blank" rel="noopener" className="underline">
                   View live post
-                </Link>
+                </a>
               </>
             )}
           </p>

@@ -31,7 +31,7 @@ export const isAdminEmail = (email: string | null | undefined): boolean => {
 /** Public storage address of the blog images bucket. Only images served from here are allowed inside posts. */
 export const blogImageBase = (): string => (supabaseConfigured() ? `${supabaseUrl()}/storage/v1/object/public/blog-images/` : "");
 
-/** Where the magic link sends the admin back to. Must also be listed under Redirect URLs in Supabase. */
+/** The public website's address. */
 export const siteOrigin = (): string => {
   const fromEnv = (process.env.NEXT_PUBLIC_SITE_URL ?? "").trim().replace(/\/+$/, "");
   if (/^https?:\/\/[^\s/]+$/.test(fromEnv)) return process.env.NODE_ENV === "production" && fromEnv.includes("localhost") ? "https://walkflow.tech" : fromEnv;
@@ -39,5 +39,15 @@ export const siteOrigin = (): string => {
 };
 
 
-/** Absolute URL for a redirect. In production it always uses the real site address (never an internal host seen behind the proxy). */
-export const redirectUrl = (path: string, requestUrl: string): URL => new URL(path, process.env.NODE_ENV === "production" ? siteOrigin() : requestUrl);
+/**
+ * Where the private dashboard lives, e.g. https://admin.walkflow.tech (server-only setting ADMIN_SITE_URL).
+ * Unset = the same address as the site, so localhost needs nothing extra.
+ */
+export const adminOrigin = (): string => {
+  const fromEnv = (process.env.ADMIN_SITE_URL ?? "").trim().replace(/\/+$/, "");
+  const usable = /^https?:\/\/[^\s/]+$/.test(fromEnv) && !(process.env.NODE_ENV === "production" && fromEnv.includes("localhost"));
+  return usable ? fromEnv : siteOrigin();
+};
+
+/** Absolute URL for a dashboard redirect. In production it always uses the real dashboard address (never an internal host seen behind the proxy). */
+export const redirectUrl = (path: string, requestUrl: string): URL => new URL(path, process.env.NODE_ENV === "production" ? adminOrigin() : requestUrl);

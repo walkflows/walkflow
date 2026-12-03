@@ -57,7 +57,7 @@ Alert on the "unavailable" line (or on the Redis container not being `healthy`) 
 ## Oversized requests
 The app reads request bodies with a hard cap (enquiry 8 KB, chat 2 KB) and answers **413** itself, whether or not the client declared a
 Content-Length. Caddy adds a coarse guard: a declared size of 1,000,000+ bytes gets 413 at the proxy and undeclared (chunked) bodies are capped
-at 1 MB. The one exception is `/api/admin/upload` (signed-in admin images), allowed up to 6 MB. (Caddy 2.6 reports a body over its own cap as 502, which is why the app's cap is lower and normal oversized requests never reach it.)
+at 1 MB. The one exception is `admin.walkflow.tech/api/admin/upload` (signed-in admin images), allowed up to 6 MB. (Caddy 2.6 reports a body over its own cap as 502, which is why the app's cap is lower and normal oversized requests never reach it.)
 
 ## Where is my change? (saved vs live)
 | Step | What happened | Is it live for visitors? |
@@ -105,11 +105,20 @@ deployment stays manual as described below.
 3. **Publish to the live site:** open PowerShell (Tailscale running) and run
    `ssh root@<vps>` (the server address you use over Tailscale), then `/opt/walkflow-web/release.sh production master`.
    The script checks that code, builds it in a capped container (a few minutes in total), swaps in the new website container (a few seconds of interruption),
-   runs a smoke test against the live site (home, contact, sitemap, 404, security headers, request limits, blog, private admin, database settings, n8n health, no noindex) and
+   runs a smoke test against the live site (home, contact, sitemap, 404, security headers, request limits, blog, private admin on admin.walkflow.tech, database settings, n8n health, no noindex) and
    **rolls back by itself if any check fails**. It ends with `RESULT: PASS` or `RESULT: FAIL`.
 4. **Check it** in a browser and watch UptimeRobot stay green. To undo a published release at any time: `/opt/walkflow-web/rollback.sh production`.
 5. For risky changes, try them first on staging (tailnet only): `/opt/walkflow-web/release.sh staging <branch-or-sha>` then open `https://<vps>/` .
 The enquiry secret is never in Git; change it only with `/opt/walkflow-web/set-secret.sh production`.
+
+## The dashboard address (admin.walkflow.tech, added December 2026)
+- DNS: an A record `admin` pointing at the VPS. Caddy: its own block (see `Caddyfile.production.proposed`), applied once with
+  `deploy/vps/apply-admin-subdomain.sh` (checks DNS, backs up, validates, reloads, checks, restores by itself on failure).
+- It serves only `/admin`, `/api/admin` and static files; other addresses are sent back to walkflow.tech. `walkflow.tech/admin` redirects
+  there (302) and `walkflow.tech/api/admin` answers 404. It sends `noindex` and a `robots.txt` that disallows everything.
+- Setting `ADMIN_SITE_URL=https://admin.walkflow.tech` in `production/web.env`. Supabase redirect URL:
+  `https://admin.walkflow.tech/admin/auth/callback`.
+- Same website container as the public site; the production release smoke test checks this address too.
 
 ## Vercel during the rollback period
 - Vercel's Git integration is still connected, so every push still builds a Vercel preview and every merge to `master` still builds a Vercel production

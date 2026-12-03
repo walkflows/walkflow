@@ -1,6 +1,6 @@
 # Admin dashboard and blog (Phase 1)
 
-Private dashboard at `/admin` (only the owner) and a public blog at `/blog`. Built December 2026. Phase 2 (Leads & Clients, Projects, Referrals) and Phase 3 (client view) are not built; the sidebar shows them as "Coming soon".
+Private dashboard at `admin.walkflow.tech/admin` (`localhost:3000/admin` on your PC; only the owner) and a public blog at `/blog`. Built December 2026. Phase 2 (Leads & Clients, Projects, Referrals) and Phase 3 (client view) are not built; the sidebar shows them as "Coming soon".
 
 ## How it works
 - **Login:** Supabase Auth email link ("magic link"). Sign-ups are off in Supabase. Only the address in `ADMIN_EMAIL` is sent a link; any other address gets the same on-screen answer and no email. Limits: 5 tries per visitor and 5 emails in total per 10 minutes.
@@ -31,15 +31,18 @@ Private dashboard at `/admin` (only the owner) and a public blog at `/blog`. Bui
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | `build.env` **and** `production/web.env` | Public key. |
 | `ADMIN_EMAIL` | `production/web.env` only | The one allowed address. |
 | `NEXT_PUBLIC_SITE_URL` | `production/web.env` | `https://walkflow.tech`. |
+| `ADMIN_SITE_URL` | `production/web.env` only | `https://admin.walkflow.tech`. Used for the sign-in link and redirects. Leave empty on your PC. |
 | `SUPABASE_SERVICE_ROLE_KEY` | nowhere on the server | Not used. |
 
 `build.sh` was changed to pass the two `NEXT_PUBLIC_SUPABASE_*` values from `build.env` into the build. The copy of `build.sh` on the VPS (`/opt/walkflow-web/build.sh`) must be replaced with the new `deploy/vps/build.sh` before the next release.
 
 ## Before it works live
-1. Edit the one marked line near the bottom of `0005_blog_admin.sql` (replace `PUT-YOUR-ADMIN-EMAIL-HERE` with the admin email), then run it in the Supabase SQL Editor (project "WALKFLOW WEBSITE"). The database itself then only accepts writes from that email, even if another account were ever created.
-2. Add the settings above on the VPS and replace `build.sh`.
-3. Merge to `master` and release.
-4. Open `walkflow.tech/admin`, request the link with the admin address, open the email in the **same browser**.
+Follow `docs/step-0-release-plan.md` (deploy key, DNS for `admin.walkflow.tech`, settings, Supabase redirect URLs, staging, Caddy, release).
+The database file `0005_blog_admin.sql` stores the admin email, so the database itself only accepts writes from that address.
+
+## Login cookie
+Set only on the dashboard's address (no `Domain`), `HttpOnly`, `Secure` on the live site, `SameSite=Lax`, 7 days from its last renewal;
+signing out removes it (`src/lib/supabase/cookie-options.ts`).
 
 ## Verified on localhost (2 December 2026, against the real "WALKFLOW WEBSITE" Supabase project)
 Sign-in (one-time token link), dashboard shell, categories list, writing and saving a draft (hidden from the public), cover image upload to the bucket (converted to WebP, shown, allowed by the CSP), publish rules (refuses without a cover-image description), publish (post page, blog list, home page "Latest from our blog", About link, sitemap all refreshed at once, with structured data, canonical and social image), unpublish (everything hidden at once), delete, test image removed, sign out, signed-out access refused (redirect, upload API 401). Also: type check, lint, production build, HTML cleaner tests, layout at 320, 390, 1280 and 1440 px.

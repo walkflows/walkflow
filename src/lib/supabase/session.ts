@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { supabaseAnonKey, supabaseConfigured, supabaseUrl } from "@/lib/blog/config";
+import { loginCookieOptions } from "./cookie-options";
 
 /**
  * Supabase client that acts AS the signed-in visitor (the admin), using the login cookie.
@@ -15,7 +16,7 @@ export async function createSessionClient() {
       getAll: () => cookieStore.getAll(),
       setAll: (list) => {
         try {
-          for (const { name, value, options } of list) cookieStore.set(name, value, options);
+          for (const { name, value, options } of list) cookieStore.set(name, value, loginCookieOptions(options));
         } catch {
           // Called from a Server Component, which cannot set cookies. proxy.ts refreshes the login instead.
         }

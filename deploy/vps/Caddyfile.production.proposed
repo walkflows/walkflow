@@ -12,27 +12,61 @@ www.walkflow.tech {
 
 walkflow.tech {
 	header -Server
+	# The dashboard has its own address (the block below). Apply on the server with apply-admin-subdomain.sh.
+	@admin path /admin /admin/*
+	redir @admin https://admin.walkflow.tech{uri} 302
+	@adminapi path /api/admin/*
+	respond @adminapi 404
 	# The app answers 413 itself for bodies over its own limits (8 KB enquiry, 2 KB chat). Caddy only guards against
 	# huge uploads: a declared size of 1,000,000+ bytes gets 413 here; undeclared (chunked) bodies are capped at 1 MB.
-	# One exception: the signed-in admin's image upload may be up to 6 MB (the app limits images to 5 MB).
-	# Apply on the server with apply-admin-upload.sh.
-	@normal not path /api/admin/upload
-	@upload path /api/admin/upload
-	@hugebody {
-		not path /api/admin/upload
-		header_regexp Content-Length ^[0-9]{7,}$
-	}
+	@hugebody header_regexp Content-Length ^[0-9]{7,}$
 	respond @hugebody 413
-	request_body @normal {
+	request_body {
 		max_size 1MB
-	}
-	request_body @upload {
-		max_size 6MB
 	}
 	reverse_proxy 127.0.0.1:3101 {
 		# Overwrite (never append) with the real connecting address; the app trusts only this header.
 		header_up X-WF-Client-IP {remote_host}
 		header_up -X-Forwarded-For
 		header_up -X-Real-IP
+	}
+}
+
+# The private dashboard. Only dashboard addresses are served here; public pages are sent back to walkflow.tech.
+# apply-admin-subdomain.sh appends this block to the live Caddyfile. Caddy gets and renews its certificate itself.
+admin.walkflow.tech {
+	header {
+		-Server
+		X-Robots-Tag "noindex, nofollow, noarchive"
+	}
+	# The signed-in admin's image upload may be up to 6 MB (the app limits images to 5 MB); everything else 1 MB.
+	@normal not path /api/admin/upload
+	@upload path /api/admin/upload
+	request_body @normal {
+		max_size 1MB
+	}
+	request_body @upload {
+		max_size 6MB
+	}
+	route {
+		@hugebody {
+			not path /api/admin/upload
+			header_regexp Content-Length ^[0-9]{7,}$
+		}
+		respond @hugebody 413
+		@robots path /robots.txt
+		respond @robots "User-agent: *
+Disallow: /
+" 200
+		@root path /
+		redir @root /admin 302
+		@public not path /admin /admin/* /api/admin/* /_next/* *.ico *.png *.svg *.jpg *.jpeg *.webp *.woff2 *.webmanifest
+		redir @public https://walkflow.tech{uri} 302
+		reverse_proxy 127.0.0.1:3101 {
+			# Overwrite (never append) with the real connecting address; the app trusts only this header.
+			header_up X-WF-Client-IP {remote_host}
+			header_up -X-Forwarded-For
+			header_up -X-Real-IP
+		}
 	}
 }
