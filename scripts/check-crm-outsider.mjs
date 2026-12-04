@@ -1,5 +1,5 @@
 // Asks the LIVE database, from outside, with only the public key: can a stranger read or add anything in the CRM?
-// Run on your PC after 0009, 0010 and 0011 are applied:   node scripts/check-crm-outsider.mjs
+// Run on your PC after 0009 to 0012 are applied:   node scripts/check-crm-outsider.mjs
 // Reads NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY from .env.local. Prints no values.
 // Every request is expected to be refused. It does not start the website and sends nothing anywhere else.
 import { readFileSync } from "node:fs";
@@ -23,7 +23,7 @@ for (const table of tables) {
   }
 }
 // The step 2 functions must refuse the public key too, and step 3 must refuse it without the n8n secret.
-const functions = ["crm_lists", "crm_lead_list", "crm_client_list", "crm_new_intake_key", "crm_intake"];
+const functions = ["crm_lists", "crm_lead_list", "crm_client_list", "crm_new_intake_key", "crm_intake", "crm_project_list", "crm_meeting_list"];
 for (const fn of functions) {
   const res = await fetch(`${base}/rest/v1/rpc/${fn}`, { method: "POST", headers, body: fn === "crm_intake" ? JSON.stringify({ p_kind: "enquiry", p: {} }) : "{}" });
   const body = await res.json().catch(() => ({}));

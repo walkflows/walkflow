@@ -130,4 +130,51 @@ export const checkActivity = (input: Record<string, unknown>): Checked =>
 export const checkFileLink = (input: Record<string, unknown>): Checked =>
   check(input, { label: { label: "Name", max: 200, required: true }, url: { label: "Link", max: 1000, required: true, type: "https" } });
 
+const projectFields = {
+  name: { label: "Project name", max: 200, required: true },
+  service: { label: "Service", max: 80 },
+  price_amount: { label: "Price", max: 13, type: "amount" },
+  currency: { label: "Currency", max: 3, type: "code" },
+  starts_on: { label: "Start date", max: 10, type: "date" },
+  due_on: { label: "Deadline", max: 10, type: "date" },
+} satisfies Record<string, Rule>;
+
+const priceNeedsCurrency = (input: Record<string, unknown>, result: Checked): Checked =>
+  typeof input.price_amount === "string" && input.price_amount.trim() && !input.currency
+    ? { ok: false, fieldErrors: { ...(result.ok ? {} : result.fieldErrors), currency: "Choose a currency for the price." } }
+    : result;
+
+export const checkNewProject = (input: Record<string, unknown>): Checked => priceNeedsCurrency(input, check(input, projectFields));
+
+export const checkProject = (input: Record<string, unknown>): Checked => {
+  const result = priceNeedsCurrency(
+    input,
+    check(input, {
+      ...projectFields,
+      status: { label: "Status", max: 10, required: true, options: ["active", "on_hold", "completed", "cancelled"] },
+      handover_on: { label: "Handover date", max: 10, type: "date" },
+      care_period: { label: "Care period", max: 8, options: ["1_week", "2_weeks", "1_month"] },
+    }),
+  );
+  if (result.ok && result.clean.starts_on && result.clean.due_on && result.clean.due_on < result.clean.starts_on) return { ok: false, fieldErrors: { due_on: "The deadline is before the start date." } };
+  return result;
+};
+
+/** `meeting`: the step is a call or chat. A chat needs a short note before it can be ticked off. */
+export const checkStep = (input: Record<string, unknown>, meeting: boolean): Checked => {
+  const rules: Record<string, Rule> = {
+    done: { label: "Done", max: 4, options: ["true"] },
+    done_on: { label: "Done on", max: 10, type: "date" },
+    due_on: { label: "Due date", max: 10, type: "date" },
+    note: { label: "Note", max: 2000, multiline: true },
+  };
+  if (meeting) rules.meeting_mode = { label: "Call or chat", max: 4, required: true, options: ["call", "chat"] };
+  const result = check(input, rules);
+  if (meeting && input.done === "true" && input.meeting_mode === "chat" && !(typeof input.note === "string" && input.note.trim()))
+    return { ok: false, fieldErrors: { ...(result.ok ? {} : result.fieldErrors), note: "Add a short note about the chat before ticking it off." } };
+  return result;
+};
+
+export const checkTask = (input: Record<string, unknown>): Checked => check(input, { title: { label: "Task", max: 300, required: true }, due_on: { label: "Deadline", max: 10, type: "date" } });
+
 export const checkStageName = (input: Record<string, unknown>): Checked => check(input, { name: { label: "Stage name", max: 40, required: true } });

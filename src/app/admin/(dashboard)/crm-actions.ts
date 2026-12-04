@@ -10,8 +10,12 @@ import {
   checkFileLink,
   checkLeadUpdate,
   checkNewLead,
+  checkNewProject,
   checkNote,
+  checkProject,
   checkStageName,
+  checkStep,
+  checkTask,
   type Checked,
   type Values,
 } from "@/lib/crm/validate";
@@ -103,4 +107,49 @@ export async function addFileLink(clientId: string, form: FormData): Promise<Crm
 
 export async function removeFileLink(clientId: string, fileId: string): Promise<CrmResult> {
   return save([clientId, fileId], nothing, ({ db }) => db.rpc("crm_file_remove", { p_client: clientId, p_id: fileId }));
+}
+
+export async function addProject(from: { clientId: string | null; leadId: string | null }, form: FormData): Promise<CrmResult> {
+  return save(
+    [from.clientId, from.leadId],
+    checkNewProject(fields(form)),
+    ({ db }, clean) => db.rpc("crm_project_add", { p: { ...clean, client_id: from.clientId ?? "", lead_id: from.leadId ?? "" } }),
+    (data) => `/admin/projects/${(data as { id: string }).id}`,
+  );
+}
+
+export async function updateProject(id: string, form: FormData): Promise<CrmResult> {
+  return save([id], checkProject(fields(form)), ({ db }, clean) => db.rpc("crm_project_update", { p_id: id, p: clean }));
+}
+
+export async function archiveProject(id: string, on: boolean): Promise<CrmResult> {
+  return save([id], nothing, ({ db }) => db.rpc("crm_project_archive", { p_id: id, p_on: on }));
+}
+
+export async function saveStep(projectId: string, stepId: string, meeting: boolean, form: FormData): Promise<CrmResult> {
+  return save([projectId, stepId], checkStep(fields(form), meeting), ({ db }, clean) => db.rpc("crm_step_save", { p_project: projectId, p_step: stepId, p: { ...clean, done: clean.done === "true" } }));
+}
+
+export async function addTask(projectId: string, form: FormData): Promise<CrmResult> {
+  return save([projectId], checkTask(fields(form)), ({ db }, clean) => db.rpc("crm_task_add", { p_project: projectId, p_title: clean.title, p_due: clean.due_on || null }));
+}
+
+export async function setTaskDone(projectId: string, taskId: string, on: boolean): Promise<CrmResult> {
+  return save([projectId, taskId], nothing, ({ db }) => db.rpc("crm_task_done", { p_project: projectId, p_task: taskId, p_on: on }));
+}
+
+export async function removeTask(projectId: string, taskId: string): Promise<CrmResult> {
+  return save([projectId, taskId], nothing, ({ db }) => db.rpc("crm_task_remove", { p_project: projectId, p_task: taskId }));
+}
+
+export async function addProjectNote(projectId: string, form: FormData): Promise<CrmResult> {
+  return save([projectId], checkNote(fields(form)), ({ db }, clean) => db.rpc("crm_project_note_add", { p_project: projectId, p_body: clean.body }));
+}
+
+export async function addProjectFile(projectId: string, form: FormData): Promise<CrmResult> {
+  return save([projectId], checkFileLink(fields(form)), ({ db }, clean) => db.rpc("crm_project_file_add", { p_project: projectId, p_label: clean.label, p_url: clean.url }));
+}
+
+export async function completeMeeting(id: string, on: boolean): Promise<CrmResult> {
+  return save([id], nothing, ({ db }) => db.rpc("crm_meeting_complete", { p_id: id, p_on: on }));
 }

@@ -3,12 +3,12 @@ import { notFound } from "next/navigation";
 import { addFileLink, archiveClient, removeFileLink, saveContact, updateClient } from "@/app/admin/(dashboard)/crm-actions";
 import { AdminPage } from "@/components/admin/AdminPage";
 import { ActionButton, ActionForm, Checkbox, Field } from "@/components/admin/crm/ActionForm";
-import { Badge, Card, Notes, Problem, Timeline } from "@/components/admin/crm/parts";
+import { Badge, Card, MeetingList, Notes, Problem, Timeline } from "@/components/admin/crm/parts";
 import { adminBtn } from "@/components/admin/styles";
 import { requireAdmin } from "@/lib/admin/auth";
 import { isUuid } from "@/lib/blog/validate";
-import { getClient, getLists } from "@/lib/crm/data";
-import { day, money } from "@/lib/crm/format";
+import { getClient, getClientWork, getLists } from "@/lib/crm/data";
+import { day, money, plainDay } from "@/lib/crm/format";
 import type { Contact } from "@/lib/crm/types";
 
 export const dynamic = "force-dynamic";
@@ -30,7 +30,8 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
   const admin = await requireAdmin();
   const { id } = await params;
   if (!isUuid(id)) notFound();
-  const [lists, result] = await Promise.all([getLists(admin), getClient(admin, id)]);
+  // Projects and meetings are read separately, so the profile still opens before the step 4 database file is run.
+  const [lists, result, work] = await Promise.all([getLists(admin), getClient(admin, id), getClientWork(admin, id)]);
   const problem = lists.problem ?? result.problem;
   if (problem || !lists.data) {
     return (
@@ -116,6 +117,37 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
               </ul>
             )}
           </Card>
+
+          {work.data && (
+            <>
+              <Card
+                title="Projects"
+                aside={
+                  <Link href={`/admin/projects/new?client=${client.id}`} className={adminBtn.outline}>
+                    Add project
+                  </Link>
+                }
+              >
+                {work.data.projects.length === 0 ? (
+                  <p className="text-sm text-muted">No projects yet.</p>
+                ) : (
+                  <ul className="divide-y divide-border">
+                    {work.data.projects.map((p) => (
+                      <li key={p.id} className="py-3 first:pt-0 last:pb-0">
+                        <Link href={`/admin/projects/${p.id}`} className="break-words text-sm font-semibold text-ink underline-offset-2 hover:underline">
+                          {p.name}
+                        </Link>
+                        <p className="text-sm text-muted">{[p.status.replace("_", " "), p.due_on ? `deadline ${plainDay(p.due_on)}` : null, money(p.price_amount, p.currency), p.archived_at ? "archived" : null].filter(Boolean).join(" · ")}</p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Card>
+              <Card title="Meetings">
+                <MeetingList meetings={work.data.meetings} empty="No meetings yet." />
+              </Card>
+            </>
+          )}
 
           <Card title="Files">
             {files.length > 0 && (

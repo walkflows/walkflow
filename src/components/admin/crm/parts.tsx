@@ -1,10 +1,10 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { addActivity, addNote } from "@/app/admin/(dashboard)/crm-actions";
-import { ActionForm, Field } from "@/components/admin/crm/ActionForm";
+import { addActivity, addNote, completeMeeting, type CrmResult } from "@/app/admin/(dashboard)/crm-actions";
+import { ActionButton, ActionForm, Field } from "@/components/admin/crm/ActionForm";
 import { adminCard } from "@/components/admin/styles";
 import { day, dayAndTime } from "@/lib/crm/format";
-import type { Activity, Note, Stage } from "@/lib/crm/types";
+import type { Activity, Meeting, Note, Stage } from "@/lib/crm/types";
 import { cx } from "@/lib/utils";
 
 export function Card({ title, aside, children, className }: { title?: string; aside?: ReactNode; children: ReactNode; className?: string }) {
@@ -25,7 +25,7 @@ export function Problem({ problem }: { problem: "setup" | "load" }) {
   return (
     <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
       {problem === "setup"
-        ? "The CRM is not set up yet. Run supabase/migrations/0009_crm_foundations.sql and then 0010_crm_leads_clients.sql in the Supabase SQL Editor, then refresh."
+        ? "This part of the CRM is not set up yet. Run the CRM database files in supabase/migrations (0009 onwards, in order) in the Supabase SQL Editor, then refresh."
         : "The CRM could not be loaded. Please refresh."}
     </p>
   );
@@ -81,10 +81,10 @@ export function Details({ items }: { items: [string, ReactNode][] }) {
   );
 }
 
-export function Notes({ clientId, leadId, notes }: { clientId: string; leadId: string | null; notes: Note[] }) {
+export function Notes({ clientId, leadId, notes, action }: { clientId: string; leadId: string | null; notes: Note[]; action?: (form: FormData) => Promise<CrmResult> }) {
   return (
     <Card title="Private notes">
-      <ActionForm action={addNote.bind(null, clientId, leadId)} submitLabel="Add note" tone="dark" resetOnSuccess className="grid gap-3">
+      <ActionForm action={action ?? addNote.bind(null, clientId, leadId)} submitLabel="Add note" tone="dark" resetOnSuccess className="grid gap-3">
         <Field name="body" label="New note" rows={3} maxLength={8000} help="Only you see notes." required />
       </ActionForm>
       {notes.length > 0 && (
@@ -103,14 +103,17 @@ export function Notes({ clientId, leadId, notes }: { clientId: string; leadId: s
 
 const kindName: Record<string, string> = { call: "Call", chat: "Chat", email: "Email", stage_change: "Stage", meeting: "Meeting", system: "System", other: "Other" };
 
-export function Timeline({ clientId, leadId, activities }: { clientId: string; leadId: string | null; activities: Activity[] }) {
+/** `readOnly`: only the history, without the form that adds to it. */
+export function Timeline({ clientId, leadId, activities, readOnly }: { clientId: string; leadId: string | null; activities: Activity[]; readOnly?: boolean }) {
   return (
     <Card title="Timeline">
+      {!readOnly && (
       <ActionForm action={addActivity.bind(null, clientId, leadId)} submitLabel="Add to timeline" tone="dark" resetOnSuccess className="grid gap-3 sm:grid-cols-2">
         <Field name="kind" label="Type" options={["call", "chat", "email", "other"].map((k) => ({ value: k, label: kindName[k] }))} />
         <Field name="on" label="Date" type="date" help="Leave empty for now." />
         <Field name="summary" label="What happened" rows={2} maxLength={2000} required wide />
       </ActionForm>
+      )}
       {activities.length > 0 && (
         <ol className="mt-5 space-y-4 border-l-2 border-border pl-4">
           {activities.map((a) => (
@@ -124,5 +127,46 @@ export function Timeline({ clientId, leadId, activities }: { clientId: string; l
         </ol>
       )}
     </Card>
+  );
+}
+
+const meetingStatus = { scheduled: "Scheduled", rescheduled: "Moved", cancelled: "Cancelled", completed: "Held" };
+
+export function MeetingList({ meetings, empty }: { meetings: Meeting[]; empty: string }) {
+  if (meetings.length === 0) return <p className="text-sm text-muted">{empty}</p>;
+  return (
+    <ul className="divide-y divide-border">
+      {meetings.map((m) => (
+        <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+          <div className="min-w-0">
+            <p className="break-words text-sm font-semibold text-ink">
+              {m.starts_at ? dayAndTime(m.starts_at) : "No time set"}
+              {m.client_name && m.client_id ? (
+                <>
+                  {" · "}
+                  <Link href={`/admin/clients/${m.client_id}`} className="underline underline-offset-2">
+                    {m.client_name}
+                  </Link>
+                </>
+              ) : null}
+            </p>
+            <p className="mt-1 flex flex-wrap gap-x-3 text-sm text-muted">
+              <span>{meetingStatus[m.status]}</span>
+              {m.meet_link && m.status !== "cancelled" && (
+                <a href={m.meet_link} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
+                  Meet link
+                </a>
+              )}
+              {m.lead_id && (
+                <Link href={`/admin/leads/${m.lead_id}`} className="underline underline-offset-2">
+                  Lead
+                </Link>
+              )}
+            </p>
+          </div>
+          {m.status !== "cancelled" && <ActionButton action={completeMeeting.bind(null, m.id, m.status !== "completed")} label={m.status === "completed" ? "Not held" : "Mark as held"} />}
+        </li>
+      ))}
+    </ul>
   );
 }

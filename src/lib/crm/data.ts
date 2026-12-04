@@ -1,5 +1,5 @@
 import type { AdminContext } from "@/lib/admin/auth";
-import type { ClientDetail, ClientRow, LeadCounts, LeadDetail, LeadRow, Lists } from "./types";
+import type { ClientDetail, ClientRow, ClientWork, LeadCounts, LeadDetail, LeadRow, Lists, Meeting, ProjectDetail, ProjectRow } from "./types";
 
 /**
  * CRM reads. Each is one database function that runs as the signed-in admin, so Row Level Security applies.
@@ -26,6 +26,14 @@ export const getLead = (admin: AdminContext, id: string) => read<LeadDetail | nu
 export const listClients = (admin: AdminContext, show: string, search: string) => read<ClientRow[]>(admin, "crm_client_list", { p_show: show, p_search: search });
 
 export const getClient = (admin: AdminContext, id: string) => read<ClientDetail | null>(admin, "crm_client_get", { p_id: id });
+
+export const listProjects = (admin: AdminContext, show: string) => read<ProjectRow[]>(admin, "crm_project_list", { p_show: show });
+
+export const getProject = (admin: AdminContext, id: string) => read<ProjectDetail | null>(admin, "crm_project_get", { p_id: id });
+
+export const getClientWork = (admin: AdminContext, id: string) => read<ClientWork>(admin, "crm_client_work", { p_client: id });
+
+export const listMeetings = (admin: AdminContext, show: string) => read<Meeting[]>(admin, "crm_meeting_list", { p_show: show });
 
 /** First value of a search parameter, trimmed and capped. */
 export const param = (value: string | string[] | undefined): string => (typeof value === "string" ? value.trim().slice(0, 100) : "");

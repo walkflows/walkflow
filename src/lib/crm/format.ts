@@ -9,5 +9,10 @@ export const dayAndTime = (iso: string): string =>
 /** YYYY-MM-DD for a date input. */
 export const dateValue = (iso: string | null): string => (iso ? new Intl.DateTimeFormat("en-CA", { timeZone: zone }).format(new Date(iso)) : "");
 
+/** A plain date (YYYY-MM-DD) from the database. */
+export const plainDay = (date: string | null): string => (date ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`)) : "");
+
+export const today = (): string => dateValue(new Date().toISOString());
+
 export const money = (amount: number | null, currency: string | null): string =>
   amount === null || !currency ? "" : new Intl.NumberFormat("en-GB", { style: "currency", currency, currencyDisplay: "code" }).format(amount);

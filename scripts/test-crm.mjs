@@ -1,5 +1,5 @@
 // Focused checks for the CRM form rules. Run: node scripts/test-crm.mjs (starts nothing, sends nothing).
-import { check as run, checkActivity, checkContact, checkFileLink, checkLeadUpdate, checkNewLead, checkNote } from "../src/lib/crm/validate.ts";
+import { check as run, checkActivity, checkContact, checkFileLink, checkLeadUpdate, checkNewLead, checkNewProject, checkNote, checkProject, checkStep, checkTask } from "../src/lib/crm/validate.ts";
 
 let failed = 0;
 const check = (name, ok, detail) => {
@@ -32,6 +32,17 @@ check("notes keep line breaks and lose control characters", r.ok && r.clean.body
 check("note too long refused", !checkNote({ body: "x".repeat(8001) }).ok);
 check("timeline cannot claim a stage change", !checkActivity({ kind: "stage_change", summary: "x" }).ok);
 check("a file sent in a text field is ignored", !run({ name: { size: 1 } }, { name: { label: "Name", max: 5, required: true } }).ok);
+
+check("project needs a name", !checkNewProject({}).ok);
+check("project price needs a currency", !checkNewProject({ name: "x", price_amount: "5" }).ok);
+check("deadline before start refused", !checkProject({ name: "x", status: "active", starts_on: "2027-02-02", due_on: "2027-02-01" }).ok);
+check("unknown care period refused", !checkProject({ name: "x", status: "active", care_period: "1_year" }).ok);
+r = checkStep({ done: "true", meeting_mode: "chat" }, true);
+check("chat step needs a note", !r.ok && r.fieldErrors.note, r);
+check("chat step with a note passes", checkStep({ done: "true", meeting_mode: "chat", note: "ok" }, true).ok);
+r = checkStep({ done: "true", meeting_mode: "chat" }, false);
+check("a non-meeting step ignores call or chat", r.ok && !("meeting_mode" in r.clean), r);
+check("task needs a title", !checkTask({ due_on: "2027-01-01" }).ok);
 
 console.log(failed ? `\n${failed} FAILED` : "\nAll CRM form checks passed.");
 process.exit(failed ? 1 : 0);

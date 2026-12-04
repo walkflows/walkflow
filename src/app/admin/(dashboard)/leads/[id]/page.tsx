@@ -42,6 +42,9 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
           <Link href="/admin/leads" className={adminBtn.outline}>
             All leads
           </Link>
+          <Link href={`/admin/projects/new?lead=${lead.id}`} className={adminBtn.primary}>
+            Create project
+          </Link>
           <Link href={`/admin/clients/${client.id}`} className={adminBtn.dark}>
             Client profile
           </Link>
