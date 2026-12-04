@@ -1,5 +1,5 @@
 // Asks the LIVE database, from outside, with only the public key: can a stranger read or add anything in the CRM?
-// Run on your PC after 0009 to 0016 are applied:   node scripts/check-crm-outsider.mjs
+// Run on your PC after 0009 to 0017 are applied:   node scripts/check-crm-outsider.mjs
 // Reads NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY from .env.local. Prints no values.
 // Every request is expected to be refused. It does not start the website and sends nothing anywhere else.
 import { readFileSync } from "node:fs";
@@ -23,9 +23,9 @@ for (const table of tables) {
   }
 }
 // The step 2 functions must refuse the public key too, and step 3 must refuse it without the n8n secret.
-const functions = ["crm_lists", "crm_lead_list", "crm_client_list", "crm_new_intake_key", "crm_intake", "crm_project_list", "crm_meeting_list", "crm_today_view", "crm_telegram_set", "crm_alerts", "crm_lead_delete", "crm_project_delete", "crm_client_delete", "crm_money_view", "crm_money_client", "crm_document_add", "crm_document_get", "crm_document_status", "crm_payment_save", "crm_payment_paid", "crm_credit_add"];
+const functions = ["crm_lists", "crm_lead_list", "crm_client_list", "crm_new_intake_key", "crm_intake", "crm_project_list", "crm_meeting_list", "crm_today_view", "crm_telegram_set", "crm_alerts", "crm_lead_delete", "crm_project_delete", "crm_client_delete", "crm_money_view", "crm_money_client", "crm_document_add", "crm_document_get", "crm_document_status", "crm_payment_save", "crm_payment_paid", "crm_credit_add", "crm_referral_view", "crm_referral_add", "crm_referral_set", "crm_referral_welcome", "crm_report"];
 const nil = "00000000-0000-0000-0000-000000000000";
-const args = { crm_intake: { p_kind: "enquiry", p: {} }, crm_telegram_set: { p_on: false }, crm_alerts: { p_action: "pull" }, crm_lead_delete: { p_id: "00000000-0000-0000-0000-000000000000" }, crm_project_delete: { p_id: "00000000-0000-0000-0000-000000000000" }, crm_client_delete: { p_id: "00000000-0000-0000-0000-000000000000" }, crm_money_client: { p_client: nil }, crm_document_add: { p: {} }, crm_document_get: { p_id: nil }, crm_document_status: { p_id: nil, p_status: "void" }, crm_payment_save: { p_id: null, p: {} }, crm_payment_paid: { p_id: nil, p: {} }, crm_credit_add: { p_client: nil, p: {} } };
+const args = { crm_intake: { p_kind: "enquiry", p: {} }, crm_telegram_set: { p_on: false }, crm_alerts: { p_action: "pull" }, crm_lead_delete: { p_id: "00000000-0000-0000-0000-000000000000" }, crm_project_delete: { p_id: "00000000-0000-0000-0000-000000000000" }, crm_client_delete: { p_id: "00000000-0000-0000-0000-000000000000" }, crm_money_client: { p_client: nil }, crm_document_add: { p: {} }, crm_document_get: { p_id: nil }, crm_document_status: { p_id: nil, p_status: "void" }, crm_payment_save: { p_id: null, p: {} }, crm_payment_paid: { p_id: nil, p: {} }, crm_credit_add: { p_client: nil, p: {} }, crm_referral_add: { p_referrer: nil, p_lead: nil }, crm_referral_set: { p_id: nil, p_on: false }, crm_referral_welcome: { p_percent: 0 }, crm_report: { p_from: null } };
 for (const fn of functions) {
   const res = await fetch(`${base}/rest/v1/rpc/${fn}`, { method: "POST", headers, body: JSON.stringify(args[fn] ?? {}) });
   const body = await res.json().catch(() => ({}));

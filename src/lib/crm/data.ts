@@ -1,5 +1,5 @@
 import type { AdminContext } from "@/lib/admin/auth";
-import type { ClientDetail, ClientMoney, DocumentDetail, MoneyView, ProjectMoney, ClientRow, ClientWork, LeadCounts, LeadDetail, LeadRow, Lists, Meeting, ProjectDetail, ProjectRow, TodayView } from "./types";
+import type { ClientDetail, ClientMoney, DocumentDetail, MoneyView, ProjectMoney, ClientRow, ClientWork, LeadCounts, LeadDetail, LeadRow, Lists, Meeting, ProjectDetail, ProjectRow, TodayView, LeadReferral, ReferralView, Report } from "./types";
 
 /**
  * CRM reads. Each is one database function that runs as the signed-in admin, so Row Level Security applies.
@@ -47,3 +47,10 @@ export const getToday = (admin: AdminContext) => read<TodayView>(admin, "crm_tod
 
 /** First value of a search parameter, trimmed and capped. */
 export const param = (value: string | string[] | undefined): string => (typeof value === "string" ? value.trim().slice(0, 100) : "");
+
+export const getReferrals = (admin: AdminContext) => read<ReferralView>(admin, "crm_referral_view");
+
+export const getLeadReferral = (admin: AdminContext, leadId: string) => read<LeadReferral | null>(admin, "crm_referral_lead", { p_lead: leadId });
+
+/** `from` (YYYY-MM-DD) limits the report to a period; null means everything. */
+export const getReport = (admin: AdminContext, from: string | null) => read<Report>(admin, "crm_report", { p_from: from });

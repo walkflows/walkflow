@@ -1,5 +1,5 @@
 /**
- * Sidebar of the private admin dashboard. To add a section later (next: Referrals),
+ * Sidebar of the private admin dashboard. To add a section later,
  * build its pages under src/app/admin/(dashboard)/<name>/ and change its `status` to "live" with an `href`.
  * Add its icon in AdminSidebar.tsx (navIcons). Nothing else needs rebuilding.
  */
@@ -17,7 +17,8 @@ export const adminNav: AdminNavItem[] = [
   { id: "clients", label: "Clients", href: "/admin/clients", status: "live", group: "Delivery" },
   { id: "projects", label: "Projects", href: "/admin/projects", status: "live", group: "Delivery" },
   { id: "money", label: "Money", href: "/admin/money", status: "live", group: "Delivery" },
-  { id: "referrals", label: "Referrals", href: "/admin/referrals", status: "soon", group: "Delivery" },
+  { id: "referrals", label: "Referrals", href: "/admin/referrals", status: "live", group: "Delivery" },
+  { id: "reports", label: "Reports", href: "/admin/reports", status: "live", group: "Delivery" },
   { id: "blog", label: "Blog", href: "/admin/blog", status: "live", group: "Website" },
   { id: "comments", label: "Comments", href: "/admin/comments", status: "live", group: "Website" },
 ];

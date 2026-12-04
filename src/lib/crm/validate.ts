@@ -236,3 +236,12 @@ export const checkCost = (input: Record<string, unknown>): Checked =>
 
 export const checkCredit = (input: Record<string, unknown>): Checked =>
   positive("amount", "Amount", check(input, { entry: { label: "Type", max: 6, required: true, options: ["earned", "used"] }, amount: { label: "Amount", max: 13, required: true, type: "amount" }, currency }));
+
+/** Step 7: referrals. */
+export const checkReferral = (input: Record<string, unknown>): Checked =>
+  check(input, { referrer_id: { label: "Referred by", max: 36, required: true, type: "code" }, lead_id: { label: "Referred lead", max: 36, required: true, type: "code" } });
+
+export const checkWelcome = (input: Record<string, unknown>): Checked => {
+  const result = check(input, { percent: { label: "Welcome discount", max: 2, required: true } });
+  return result.ok && !(/^\d{1,2}$/.test(result.clean.percent) && Number(result.clean.percent) <= 50) ? { ok: false, fieldErrors: { percent: "Enter a whole number from 0 to 50." } } : result;
+};

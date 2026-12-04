@@ -142,5 +142,8 @@ export const IconBell = (p: P) => (
     <path d="M10 20a2 2 0 0 0 4 0" />
   </Icon>
 );
-
-
+export const IconChart = (p: P) => (
+  <Icon {...p}>
+    <path d="M4 20h16M7 20v-6M12 20V6M17 20v-9" />
+  </Icon>
+);

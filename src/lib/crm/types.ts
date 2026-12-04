@@ -173,6 +173,36 @@ export type ClientMoney = {
   client: { id: string; name: string; currency: string | null };
   payments: Payment[];
   documents: DocumentRow[];
-  credits: { id: string; entry: "earned" | "used"; amount: number; currency: string; created_at: string }[];
+  credits: { id: string; referral_id: string | null; entry: "earned" | "used"; amount: number; currency: string; created_at: string }[];
   balances: { currency: string; amount: number }[];
+};
+
+/** Step 7 (supabase/migrations/0017_crm_referrals_reports.sql). */
+export type Referral = {
+  id: string;
+  status: "pending" | "qualified" | "rewarded" | "void";
+  created_at: string;
+  referrer_id: string;
+  referrer_name: string;
+  lead_id: string | null;
+  referred_name: string | null;
+  credit: { amount: number; currency: string } | null;
+};
+export type Named = { id: string; name: string };
+export type ReferralView = {
+  percent: number;
+  welcome: number;
+  referrals: Referral[];
+  referrers: { client_id: string; name: string; successful: number; tier: string | null; balances: { currency: string; amount: number }[] }[];
+  clients: Named[];
+  leads: (Named & { received_at: string })[];
+};
+export type LeadReferral = { welcome: number; referral: Referral | null; taken: boolean; clients: Named[] };
+export type Report = {
+  today: string;
+  sources: { name: string; leads: number; won: number; lost: number; open: number }[];
+  money: { currency: string; received: number; fees: number; costs: number; left_over: number }[];
+  months: { currency: string; month: string; received: number }[];
+  referrals: { recorded: number; successful: number };
+  overdue: DueItem[];
 };
