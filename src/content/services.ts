@@ -297,7 +297,7 @@ export const servicePages: Record<ServiceSlug, ServicePageContent> = {
               { src: "/images/projects/automation/bizflow/02-enquiries.webp", alt: "A Google Sheet logging each website enquiry with date, service and industry (names, emails and companies hidden)", caption: "Every enquiry is logged in a Google Sheet. Names, emails and companies are hidden.", width: 1600, height: 760 },
               { src: "/images/projects/automation/bizflow/03-calendar.webp", alt: "A Google Calendar discovery call with a Google Meet link and reminders (guest details hidden)", caption: "Discovery calls are booked into Google Calendar with a Meet link. Guest details are hidden.", width: 1600, height: 760 },
               { src: "/images/projects/automation/bizflow/04-bookings.webp", alt: "A Google Sheet of bookings with booking reference, enquiry reference, date, time, time zone and a Confirmed status (names, emails and links hidden)", caption: "Each booking is recorded with a reference and a status. Names, emails and links are hidden.", width: 1600, height: 760 },
-              { src: "/images/projects/automation/bizflow/05-recovery.webp", alt: "The BIZFLOW error alerts and recovery workflow in n8n", caption: "A separate recovery workflow records problems and alerts the team.", width: 1600, height: 760 },
+              { src: "/images/projects/automation/bizflow/05-recovery-v2.webp", alt: "The BIZFLOW error alerts and recovery workflow in n8n", caption: "A separate recovery workflow records problems and alerts the team.", width: 1600, height: 760 },
             ],
             videoHeading: "Watch the walkthrough",
           },

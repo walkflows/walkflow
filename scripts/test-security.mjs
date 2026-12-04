@@ -45,6 +45,15 @@ async function start(port, extraEnv) {
 const chat = (site, message, headers = {}) =>
   fetch(site + "/api/chat", { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: typeof message === "string" && message.startsWith("RAW:") ? message.slice(4) : JSON.stringify({ message }) });
 
+// After refusing a huge body the server closes that connection. The client can still try to reuse it (seen on a slow
+// release server), so a dropped connection is retried once; the status the app answers with is still checked.
+const send = async (url, init) => {
+  try { return await fetch(url, init()); } catch (e) {
+    if (!["ECONNRESET", "EPIPE", "UND_ERR_SOCKET"].includes(e.cause?.code)) throw e;
+    return fetch(url, init());
+  }
+};
+
 // ---------- Run A ----------
 {
   const { child, site } = await start(3101, { VERCEL: "", ENQUIRY_TEST_RECEIVER: "" });
@@ -77,12 +86,12 @@ const chat = (site, message, headers = {}) =>
   check("Enquiry: 20 KB body with Content-Length -> 413", rr.status === 413, rr.status);
   rr = await fetch(site + "/api/enquiry", { method: "POST", headers: { "Content-Type": "application/json" }, body: new ReadableStream({ start(c) { for (let i = 0; i < 12; i++) c.enqueue(new TextEncoder().encode("y".repeat(1000))); c.close(); } }), duplex: "half" });
   check("Enquiry: 12 KB chunked body (no Content-Length) -> 413", rr.status === 413, rr.status);
-  rr = await fetch(site + "/api/enquiry", { method: "POST", headers: { "Content-Type": "application/json" }, body: "x".repeat(5_000_000) });
+  rr = await send(site + "/api/enquiry", () => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: "x".repeat(5_000_000) }));
   check("Enquiry: 5 MB body -> 413 without buffering it all", rr.status === 413, rr.status);
-  rr = await fetch(site + "/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: new ReadableStream({ start(c) { for (let i = 0; i < 3; i++) c.enqueue(new TextEncoder().encode("z".repeat(1000))); c.close(); } }), duplex: "half" });
+  rr = await send(site + "/api/chat", () => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: new ReadableStream({ start(c) { for (let i = 0; i < 3; i++) c.enqueue(new TextEncoder().encode("z".repeat(1000))); c.close(); } }), duplex: "half" }));
   check("Chat: 3 KB chunked body (no Content-Length) -> 413", rr.status === 413, rr.status);
   void big;
-  check("Chat: over-length message rejected (400)", (await chat(site, "a".repeat(600))).status === 400);
+  check("Chat: over-length message rejected (400)", (await send(site + "/api/chat", () => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: "a".repeat(600) }) }))).status === 400);
   // Spoofed x-forwarded-for must NOT give each request its own bucket.
   const statuses = [];
   for (let i = 0; i < 25; i++) statuses.push((await chat(site, "hello", { "x-forwarded-for": `203.0.113.${i + 1}` })).status);
