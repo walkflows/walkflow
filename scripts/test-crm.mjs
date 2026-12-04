@@ -1,5 +1,5 @@
 // Focused checks for the CRM form rules. Run: node scripts/test-crm.mjs (starts nothing, sends nothing).
-import { check as run, checkActivity, checkContact, checkCredit, checkDocument, checkLine, checkNewDocument, checkPaid, checkPayment, checkFileLink, checkLeadUpdate, checkNewLead, checkNewProject, checkNote, checkProject, checkStep, checkTask } from "../src/lib/crm/validate.ts";
+import { check as run, checkActivity, checkContact, checkCredit, checkDocument, checkLine, checkNewDocument, checkPaid, checkPayment, checkReferral, checkWelcome, checkFileLink, checkLeadUpdate, checkNewLead, checkNewProject, checkNote, checkProject, checkStep, checkTask } from "../src/lib/crm/validate.ts";
 
 let failed = 0;
 const check = (name, ok, detail) => {
@@ -53,6 +53,9 @@ check("zero quantity refused", !checkLine({ description: "x", quantity: "0", uni
 check("zero or negative payment refused", !checkPayment({ kind: "other", amount: "0", currency: "USD" }).ok && !checkPayment({ kind: "other", amount: "-5", currency: "USD" }).ok);
 check("paid needs a date and a method", !checkPaid({}).ok && checkPaid({ paid_on: "2026-01-02", method: "wise" }).ok);
 check("unknown credit type refused", !checkCredit({ entry: "gift", amount: "5", currency: "USD" }).ok);
+
+check("a referral needs both sides", !checkReferral({}).ok && checkReferral({ referrer_id: "00000000-0000-4000-8000-000000000001", lead_id: "00000000-0000-4000-8000-000000000002" }).ok);
+check("welcome discount is a whole number from 0 to 50", ["0", "10", "50"].every((v) => checkWelcome({ percent: v }).ok) && ["", "51", "-1", "2.5", "x"].every((v) => !checkWelcome({ percent: v }).ok));
 
 console.log(failed ? `\n${failed} FAILED` : "\nAll CRM form checks passed.");
 process.exit(failed ? 1 : 0);

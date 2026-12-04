@@ -20,9 +20,11 @@ import {
   checkPaid,
   checkPayment,
   checkProject,
+  checkReferral,
   checkStageName,
   checkStep,
   checkTask,
+  checkWelcome,
   type Checked,
   type Values,
 } from "@/lib/crm/validate";
@@ -265,4 +267,24 @@ export async function addCredit(clientId: string, form: FormData): Promise<CrmRe
 
 export async function removeCredit(clientId: string, creditId: string): Promise<CrmResult> {
   return save([clientId, creditId], nothing, ({ db }) => db.rpc("crm_credit_remove", { p_client: clientId, p_id: creditId }));
+}
+
+/** `leadId` is set on a lead's own page; on the Referrals page the lead is chosen in the form. */
+export async function addReferral(leadId: string | null, form: FormData): Promise<CrmResult> {
+  const input = fields(form);
+  const checked = checkReferral(leadId ? { ...input, lead_id: leadId } : input);
+  const ids = checked.ok ? [checked.clean.referrer_id, checked.clean.lead_id] : [];
+  return save(ids, checked, ({ db }, clean) => db.rpc("crm_referral_add", { p_referrer: clean.referrer_id, p_lead: clean.lead_id }));
+}
+
+export async function setReferral(id: string, on: boolean): Promise<CrmResult> {
+  return save([id], nothing, ({ db }) => db.rpc("crm_referral_set", { p_id: id, p_on: on }));
+}
+
+export async function deleteReferral(id: string): Promise<CrmResult> {
+  return save([id], nothing, ({ db }) => db.rpc("crm_referral_delete", { p_id: id }));
+}
+
+export async function saveWelcomeDiscount(form: FormData): Promise<CrmResult> {
+  return save([], checkWelcome(fields(form)), ({ db }, clean) => db.rpc("crm_referral_welcome", { p_percent: Number(clean.percent) }));
 }

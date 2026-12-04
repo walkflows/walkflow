@@ -6,14 +6,12 @@ import { Card, Empty, Problem } from "@/components/admin/crm/parts";
 import { adminBtn, adminCard } from "@/components/admin/styles";
 import { requireAdmin } from "@/lib/admin/auth";
 import { getLists, getToday, listLeads } from "@/lib/crm/data";
+import { dueHref } from "@/lib/crm/due";
 import { dayAndTime, plainDay } from "@/lib/crm/format";
 import type { DueItem, LeadRow, Stage } from "@/lib/crm/types";
 import { cx } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
-
-const href = (i: DueItem) =>
-  i.kind === "payment" ? (i.project_id ? `/admin/money/project/${i.project_id}` : `/admin/money/client/${i.client_id}`) : (i.project_id ? `/admin/projects/${i.project_id}` : i.lead_id ? `/admin/leads/${i.lead_id}` : i.client_id ? `/admin/clients/${i.client_id}` : "/admin/meetings");
 
 const quiet = "inline-flex min-h-9 items-center rounded-lg px-2.5 text-sm font-medium text-muted transition-colors hover:bg-surface hover:text-ink disabled:opacity-60";
 
@@ -43,7 +41,7 @@ function Items({ title, items, urgent }: { title: string; items: DueItem[]; urge
         {items.map((i) => (
           <li key={i.key} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
             <div className="min-w-0">
-              <Link href={href(i)} className="break-words text-sm font-semibold text-ink underline-offset-2 hover:underline">
+              <Link href={dueHref(i)} className="break-words text-sm font-semibold text-ink underline-offset-2 hover:underline">
                 {i.title}
               </Link>
               <p className="break-words text-sm text-muted">{[i.detail, plainDay(i.due_on)].filter(Boolean).join(", ")}</p>

@@ -58,7 +58,14 @@ export default async function ClientMoneyPage({ params }: { params: Promise<{ id
           </Card>
         </div>
         <div className="grid min-w-0 gap-5">
-          <Card title="Referral credit">
+          <Card
+            title="Referral credit"
+            aside={
+              <Link href="/admin/referrals" className="text-sm font-semibold text-ink underline underline-offset-2">
+                All referrals
+              </Link>
+            }
+          >
             <p className="mb-3 text-sm text-muted">A note of discount this client has earned or used. It is not money held for them. To give the discount, add a minus line to their invoice.</p>
             {balances.length > 0 && (
               <p className="mb-3 text-base font-semibold text-ink">Available: {balances.map((b) => money(b.amount, b.currency)).join(", ")}</p>
@@ -70,7 +77,7 @@ export default async function ClientMoneyPage({ params }: { params: Promise<{ id
                     <span className="text-sm text-ink">
                       <span className="font-semibold">{c.entry === "earned" ? "Earned" : "Used"}</span> {money(c.amount, c.currency)} <span className="text-muted">on {day(c.created_at)}</span>
                     </span>
-                    <ActionButton action={removeCredit.bind(null, client.id, c.id)} label="Remove" ariaLabel={`Remove credit ${c.entry} ${money(c.amount, c.currency)}`} confirm="Remove this credit entry?" />
+                    <ActionButton action={removeCredit.bind(null, client.id, c.id)} label="Remove" ariaLabel={`Remove credit ${c.entry} ${money(c.amount, c.currency)}`} confirm={c.referral_id ? "Remove this referral credit? The referral will be marked cancelled." : "Remove this credit entry?"} />
                   </li>
                 ))}
               </ul>
