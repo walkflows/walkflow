@@ -10,12 +10,13 @@ type Rule = {
   max: number;
   required?: boolean;
   multiline?: boolean;
-  type?: "email" | "date" | "amount" | "url" | "https" | "code";
+  type?: "email" | "date" | "amount" | "signed" | "url" | "https" | "code";
   options?: readonly string[];
 };
 
 const EMAIL = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
 const AMOUNT = /^\d{1,10}(\.\d{1,2})?$/;
+const SIGNED = /^-?\d{1,9}(\.\d{1,2})?$/;
 const CODE = /^[A-Za-z0-9_-]{2,120}$/;
 
 function tidy(value: unknown, multiline: boolean): string {
@@ -50,13 +51,14 @@ export function check(input: Record<string, unknown>, rules: Record<string, Rule
       clean[key] = "";
       continue;
     }
-    if (rule.type === "amount") value = value.replace(/,/g, "");
+    if (rule.type === "amount" || rule.type === "signed") value = value.replace(/,/g, "");
     if (rule.type === "email") value = value.toLowerCase();
     if (value.length > rule.max) fieldErrors[key] = `${rule.label} must be ${rule.max} characters or fewer.`;
     else if (rule.options && !rule.options.includes(value)) fieldErrors[key] = `Choose ${rule.label.toLowerCase()} from the list.`;
     else if (rule.type === "email" && !EMAIL.test(value)) fieldErrors[key] = "Enter a valid email address.";
     else if (rule.type === "date" && !isDate(value)) fieldErrors[key] = "Enter a valid date.";
     else if (rule.type === "amount" && !AMOUNT.test(value)) fieldErrors[key] = "Enter a number, for example 1500 or 1500.50.";
+    else if (rule.type === "signed" && !SIGNED.test(value)) fieldErrors[key] = "Enter a number, for example 250 or -50 for a discount.";
     else if (rule.type === "url" && !isWebUrl(value, false)) fieldErrors[key] = "Enter a full web address starting with https://";
     else if (rule.type === "https" && !isWebUrl(value, true)) fieldErrors[key] = "Enter a full link starting with https://";
     else if (rule.type === "code" && !CODE.test(value)) fieldErrors[key] = `${rule.label} is not valid.`;
@@ -178,3 +180,59 @@ export const checkStep = (input: Record<string, unknown>, meeting: boolean): Che
 export const checkTask = (input: Record<string, unknown>): Checked => check(input, { title: { label: "Task", max: 300, required: true }, due_on: { label: "Deadline", max: 10, type: "date" } });
 
 export const checkStageName = (input: Record<string, unknown>): Checked => check(input, { name: { label: "Stage name", max: 40, required: true } });
+
+/** Step 6: money records. */
+const currency = { label: "Currency", max: 3, required: true, type: "code" } satisfies Rule;
+const payKind = ["deposit", "final", "extra", "other"] as const;
+const payMethods = ["upwork", "bank_transfer", "payoneer", "wise", "other"] as const;
+
+/** A number that must be above zero. */
+const positive = (key: string, label: string, result: Checked): Checked =>
+  result.ok && result.clean[key] && Number(result.clean[key]) <= 0 ? { ok: false, fieldErrors: { [key]: `${label} must be more than zero.` } } : result;
+
+export const checkNewDocument = (input: Record<string, unknown>): Checked =>
+  check(input, {
+    kind: { label: "Type", max: 10, required: true, options: ["proposal", "contract", "invoice"] },
+    client_id: { label: "Client", max: 36, type: "code" },
+    title: { label: "Title", max: 200, required: true },
+    currency,
+  });
+
+export const checkDocument = (input: Record<string, unknown>): Checked =>
+  check(input, {
+    title: { label: "Title", max: 200, required: true },
+    currency,
+    valid_until: { label: "Valid until", max: 10, type: "date" },
+    due_on: { label: "Due date", max: 10, type: "date" },
+    payment_kind: { label: "This invoice is for", max: 8, options: payKind },
+    intro: { label: "Text above the lines", max: 8000, multiline: true },
+    terms: { label: "Terms", max: 20000, multiline: true },
+    payment_note: { label: "How to pay", max: 2000, multiline: true },
+  });
+
+export const checkLine = (input: Record<string, unknown>): Checked =>
+  positive(
+    "quantity",
+    "Quantity",
+    check(input, {
+      description: { label: "Description", max: 1000, required: true },
+      quantity: { label: "Quantity", max: 11, required: true, type: "amount" },
+      unit_price: { label: "Price each", max: 13, required: true, type: "signed" },
+    }),
+  );
+
+export const checkPayment = (input: Record<string, unknown>): Checked =>
+  positive(
+    "amount",
+    "Amount",
+    check(input, { kind: { label: "Type", max: 8, required: true, options: payKind }, amount: { label: "Amount", max: 13, required: true, type: "amount" }, currency, due_on: { label: "Due date", max: 10, type: "date" } }),
+  );
+
+export const checkPaid = (input: Record<string, unknown>): Checked =>
+  check(input, { paid_on: { label: "Date paid", max: 10, required: true, type: "date" }, method: { label: "How you were paid", max: 13, required: true, options: payMethods }, fee_amount: { label: "Fee", max: 13, type: "amount" } });
+
+export const checkCost = (input: Record<string, unknown>): Checked =>
+  check(input, { description: { label: "What it was", max: 300, required: true }, amount: { label: "Amount", max: 13, required: true, type: "amount" }, currency, spent_on: { label: "Date", max: 10, type: "date" } });
+
+export const checkCredit = (input: Record<string, unknown>): Checked =>
+  positive("amount", "Amount", check(input, { entry: { label: "Type", max: 6, required: true, options: ["earned", "used"] }, amount: { label: "Amount", max: 13, required: true, type: "amount" }, currency }));

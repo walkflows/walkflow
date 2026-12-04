@@ -12,7 +12,8 @@ import { cx } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
-const href = (i: DueItem) => (i.project_id ? `/admin/projects/${i.project_id}` : i.lead_id ? `/admin/leads/${i.lead_id}` : i.client_id ? `/admin/clients/${i.client_id}` : "/admin/meetings");
+const href = (i: DueItem) =>
+  i.kind === "payment" ? (i.project_id ? `/admin/money/project/${i.project_id}` : `/admin/money/client/${i.client_id}`) : (i.project_id ? `/admin/projects/${i.project_id}` : i.lead_id ? `/admin/leads/${i.lead_id}` : i.client_id ? `/admin/clients/${i.client_id}` : "/admin/meetings");
 
 const quiet = "inline-flex min-h-9 items-center rounded-lg px-2.5 text-sm font-medium text-muted transition-colors hover:bg-surface hover:text-ink disabled:opacity-60";
 

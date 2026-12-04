@@ -103,5 +103,76 @@ export type ProjectDetail = { project: Project; client: Client; steps: Step[]; t
 export type ClientWork = { projects: Project[]; meetings: Meeting[] };
 
 /** Step 5 (supabase/migrations/0013_crm_reminders.sql). */
-export type DueItem = { key: string; kind: "lead_new" | "followup" | "meeting" | "deadline" | "care"; title: string; detail: string | null; due_on: string; client_id: string | null; lead_id: string | null; project_id: string | null };
+export type DueItem = { key: string; kind: "lead_new" | "followup" | "meeting" | "deadline" | "care" | "payment"; title: string; detail: string | null; due_on: string; client_id: string | null; lead_id: string | null; project_id: string | null };
 export type TodayView = { today: string; items: DueItem[]; telegram_on: boolean; last_sent_at: string | null; failed_arrivals: number };
+
+/** Step 6 (supabase/migrations/0016_crm_money.sql). Records only: nothing here moves money. */
+export type DocumentKind = "proposal" | "contract" | "invoice";
+export type DocumentStatus = "draft" | "sent" | "accepted" | "declined" | "signed" | "paid" | "void";
+export type DocumentRow = { id: string; kind: DocumentKind; number: string; version: number; status: DocumentStatus; title: string; currency: string; total: number; client_id: string; client_name: string; due_on: string | null; created_at: string };
+export type Payment = {
+  id: string;
+  client_id: string;
+  project_id: string | null;
+  document_id: string | null;
+  kind: "deposit" | "final" | "extra" | "other";
+  amount: number;
+  currency: string;
+  method: "upwork" | "bank_transfer" | "payoneer" | "wise" | "other" | null;
+  fee_amount: number | null;
+  due_on: string | null;
+  paid_on: string | null;
+  client_name?: string;
+  project_name?: string | null;
+  document_number?: string | null;
+};
+export type DocumentDetail = {
+  document: {
+    id: string;
+    client_id: string;
+    project_id: string | null;
+    kind: DocumentKind;
+    number: string;
+    version: number;
+    status: DocumentStatus;
+    title: string;
+    currency: string;
+    total: number;
+    content: { intro?: string; terms?: string; payment_note?: string; payment_kind?: Payment["kind"] };
+    valid_until: string | null;
+    due_on: string | null;
+    sent_at: string | null;
+    accepted_at: string | null;
+    signed_at: string | null;
+    created_at: string;
+  };
+  client: { id: string; name: string; country: string | null };
+  contact: { name: string; email: string | null } | null;
+  project: { id: string; name: string } | null;
+  lines: { id: string; description: string; quantity: number; unit_price: number }[];
+  payments: Payment[];
+  versions: { id: string; version: number; status: DocumentStatus }[];
+};
+export type MoneyView = {
+  today: string;
+  totals: { currency: string; due: number; overdue: number; paid_month: number; paid_year: number; fees_year: number }[];
+  due: Payment[];
+  paid: Payment[];
+  documents: DocumentRow[];
+};
+export type ProjectMoney = {
+  today: string;
+  project: { id: string; name: string; client_id: string; client_name: string; price_amount: number | null; currency: string | null };
+  payments: Payment[];
+  documents: DocumentRow[];
+  costs: { id: string; description: string; amount: number; currency: string; spent_on: string | null }[];
+  summary: { currency: string; due: number; received: number; fees: number; costs: number; left_over: number }[];
+};
+export type ClientMoney = {
+  today: string;
+  client: { id: string; name: string; currency: string | null };
+  payments: Payment[];
+  documents: DocumentRow[];
+  credits: { id: string; entry: "earned" | "used"; amount: number; currency: string; created_at: string }[];
+  balances: { currency: string; amount: number }[];
+};

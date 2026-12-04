@@ -6,12 +6,19 @@ import { isUuid } from "@/lib/blog/validate";
 import {
   checkActivity,
   checkClient,
+  checkCost,
+  checkCredit,
+  checkDocument,
   checkContact,
   checkFileLink,
   checkLeadUpdate,
+  checkLine,
+  checkNewDocument,
   checkNewLead,
   checkNewProject,
   checkNote,
+  checkPaid,
+  checkPayment,
   checkProject,
   checkStageName,
   checkStep,
@@ -40,7 +47,11 @@ async function save(ids: (string | null)[], checked: Checked, work: (admin: Admi
   if (ids.some((id) => id !== null && !isUuid(id))) return { ok: false, error: NOT_FOUND };
   if (!checked.ok) return { ok: false, error: CHECK, fieldErrors: checked.fieldErrors };
   const { data, error } = await work(admin, checked.clean);
-  if (error) return { ok: false, error: (error as { code?: string }).code === "23001" ? KEPT : DB_ERROR };
+  if (error) {
+    // P0001 is a plain-language refusal written in the CRM database files, safe to show.
+    const { code, message } = error as { code?: string; message?: string };
+    return { ok: false, error: code === "23001" ? KEPT : code === "P0001" && message ? message : DB_ERROR };
+  }
   if (data === false || data === null) return { ok: false, error: NOT_FOUND };
   revalidatePath("/admin", "layout");
   return { ok: true, href: href?.(data) };
@@ -175,4 +186,83 @@ export async function setReminder(key: string, days: number | null): Promise<Crm
 
 export async function setTelegram(on: boolean): Promise<CrmResult> {
   return save([], nothing, ({ db }) => db.rpc("crm_telegram_set", { p_on: on }));
+}
+
+/** Step 6: money records. Nothing here takes money or sends anything to a client. */
+export async function addDocument(from: { clientId: string | null; projectId: string | null }, form: FormData): Promise<CrmResult> {
+  const input = { ...fields(form), ...(from.clientId ? { client_id: from.clientId } : {}) };
+  let checked = checkNewDocument(input);
+  if (checked.ok && !from.projectId && !isUuid(checked.clean.client_id)) checked = { ok: false, fieldErrors: { client_id: "Choose a client." } };
+  return save(
+    [from.clientId, from.projectId],
+    checked,
+    ({ db }, clean) => db.rpc("crm_document_add", { p: { ...clean, project_id: from.projectId ?? "" } }),
+    (data) => `/admin/money/documents/${(data as { id: string }).id}`,
+  );
+}
+
+export async function saveDocument(id: string, form: FormData): Promise<CrmResult> {
+  return save([id], checkDocument(fields(form)), ({ db }, clean) => db.rpc("crm_document_save", { p_id: id, p: clean }));
+}
+
+export async function addLine(documentId: string, form: FormData): Promise<CrmResult> {
+  return save([documentId], checkLine(fields(form)), ({ db }, c) => db.rpc("crm_line_add", { p_doc: documentId, p_description: c.description, p_quantity: c.quantity, p_unit_price: c.unit_price }));
+}
+
+export async function removeLine(documentId: string, lineId: string): Promise<CrmResult> {
+  return save([documentId, lineId], nothing, ({ db }) => db.rpc("crm_line_remove", { p_doc: documentId, p_id: lineId }));
+}
+
+export async function setDocumentStatus(id: string, status: "sent" | "accepted" | "declined" | "signed" | "void"): Promise<CrmResult> {
+  return save([id], nothing, ({ db }) => db.rpc("crm_document_status", { p_id: id, p_status: status }));
+}
+
+export async function newDocumentVersion(id: string): Promise<CrmResult> {
+  return save([id], nothing, ({ db }) => db.rpc("crm_document_new_version", { p_id: id }), (data) => `/admin/money/documents/${(data as { id: string }).id}`);
+}
+
+export async function deleteDocument(id: string): Promise<CrmResult> {
+  return save([id], nothing, ({ db }) => db.rpc("crm_document_delete", { p_id: id }), () => "/admin/money?show=documents");
+}
+
+export async function addPayment(to: { clientId?: string; projectId?: string; documentId?: string }, form: FormData): Promise<CrmResult> {
+  return save([to.clientId ?? null, to.projectId ?? null, to.documentId ?? null], checkPayment(fields(form)), ({ db }, clean) =>
+    db.rpc("crm_payment_save", { p_id: null, p: { ...clean, client_id: to.clientId ?? "", project_id: to.projectId ?? "", document_id: to.documentId ?? "" } }),
+  );
+}
+
+export async function editPayment(id: string, form: FormData): Promise<CrmResult> {
+  return save([id], checkPayment(fields(form)), ({ db }, clean) => db.rpc("crm_payment_save", { p_id: id, p: clean }));
+}
+
+export async function recordPaid(id: string, form: FormData): Promise<CrmResult> {
+  return save([id], checkPaid(fields(form)), ({ db }, clean) => db.rpc("crm_payment_paid", { p_id: id, p: clean }));
+}
+
+export async function markUnpaid(id: string): Promise<CrmResult> {
+  return save([id], nothing, ({ db }) => db.rpc("crm_payment_paid", { p_id: id, p: { paid_on: "" } }));
+}
+
+export async function deletePayment(id: string): Promise<CrmResult> {
+  return save([id], nothing, ({ db }) => db.rpc("crm_payment_delete", { p_id: id }));
+}
+
+export async function planPayments(projectId: string): Promise<CrmResult> {
+  return save([projectId], nothing, ({ db }) => db.rpc("crm_payment_plan", { p_project: projectId }));
+}
+
+export async function addCost(projectId: string, form: FormData): Promise<CrmResult> {
+  return save([projectId], checkCost(fields(form)), ({ db }, clean) => db.rpc("crm_cost_add", { p_project: projectId, p: clean }));
+}
+
+export async function removeCost(projectId: string, costId: string): Promise<CrmResult> {
+  return save([projectId, costId], nothing, ({ db }) => db.rpc("crm_cost_remove", { p_project: projectId, p_id: costId }));
+}
+
+export async function addCredit(clientId: string, form: FormData): Promise<CrmResult> {
+  return save([clientId], checkCredit(fields(form)), ({ db }, clean) => db.rpc("crm_credit_add", { p_client: clientId, p: clean }));
+}
+
+export async function removeCredit(clientId: string, creditId: string): Promise<CrmResult> {
+  return save([clientId, creditId], nothing, ({ db }) => db.rpc("crm_credit_remove", { p_client: clientId, p_id: creditId }));
 }

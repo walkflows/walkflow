@@ -130,9 +130,17 @@ export const IconColumns = (p: P) => (
     <rect x="16" y="4" width="5" height="7" rx="1" />
   </Icon>
 );
+export const IconWallet = (p: P) => (
+  <Icon {...p}>
+    <rect x="3" y="6" width="18" height="13" rx="2" />
+    <path d="M3 10h18M15 14.5h2" />
+  </Icon>
+);
 export const IconBell = (p: P) => (
   <Icon {...p}>
     <path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7z" />
     <path d="M10 20a2 2 0 0 0 4 0" />
   </Icon>
 );
+
+
