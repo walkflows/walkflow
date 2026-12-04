@@ -1,6 +1,6 @@
 # Admin dashboard and blog (Phase 1)
 
-Private dashboard at `admin.walkflow.tech/admin` (`localhost:3000/admin` on your PC; only the owner) and a public blog at `/blog`. Built December 2026. Phase 2 (Leads & Clients, Projects, Referrals) and Phase 3 (client view) are not built; the sidebar shows them as "Coming soon".
+Private dashboard at `admin.walkflow.tech/admin` (`localhost:3000/admin` on your PC; only the owner) and a public blog at `/blog`. Built December 2026. Leads, Pipeline and Clients are built (CRM step 2, see `crm-step-2-leads-clients.md`). Projects and Referrals show as "Coming soon"; the client view is not built.
 
 ## How it works
 - **Login:** Supabase Auth email link ("magic link"). Sign-ups are off in Supabase. Only the address in `ADMIN_EMAIL` is sent a link; any other address gets the same on-screen answer and no email. Limits: 5 tries per visitor and 5 emails in total per 10 minutes.
