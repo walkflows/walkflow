@@ -1,0 +1,39 @@
+import type { AdminContext } from "@/lib/admin/auth";
+import type { ClientDetail, ClientRow, ClientWork, LeadCounts, LeadDetail, LeadRow, Lists, Meeting, ProjectDetail, ProjectRow } from "./types";
+
+/**
+ * CRM reads. Each is one database function that runs as the signed-in admin, so Row Level Security applies.
+ * `problem`: "setup" = the CRM database files have not been run (or this login is not the CRM owner); "load" = anything else.
+ */
+export type Read<T> = { data: T; problem: null } | { data: null; problem: "setup" | "load" };
+
+const SETUP_CODES = ["PGRST202", "42883", "42501", "PGRST205", "42P01"];
+
+async function read<T>({ db }: AdminContext, fn: string, args?: Record<string, unknown>): Promise<Read<T>> {
+  const { data, error } = await db.rpc(fn, args);
+  if (error) return { data: null, problem: SETUP_CODES.includes(error.code) ? "setup" : "load" };
+  return { data: data as T, problem: null };
+}
+
+export const getLists = (admin: AdminContext) => read<Lists>(admin, "crm_lists");
+
+export const listLeads = (admin: AdminContext, filter: { show: string; source: string; stage: string; search: string }) =>
+  read<{ leads: LeadRow[]; counts: LeadCounts }>(admin, "crm_lead_list", { p_show: filter.show, p_source: filter.source, p_stage: filter.stage, p_search: filter.search });
+
+/** `data` is null (with no problem) when there is no such record. */
+export const getLead = (admin: AdminContext, id: string) => read<LeadDetail | null>(admin, "crm_lead_get", { p_id: id });
+
+export const listClients = (admin: AdminContext, show: string, search: string) => read<ClientRow[]>(admin, "crm_client_list", { p_show: show, p_search: search });
+
+export const getClient = (admin: AdminContext, id: string) => read<ClientDetail | null>(admin, "crm_client_get", { p_id: id });
+
+export const listProjects = (admin: AdminContext, show: string) => read<ProjectRow[]>(admin, "crm_project_list", { p_show: show });
+
+export const getProject = (admin: AdminContext, id: string) => read<ProjectDetail | null>(admin, "crm_project_get", { p_id: id });
+
+export const getClientWork = (admin: AdminContext, id: string) => read<ClientWork>(admin, "crm_client_work", { p_client: id });
+
+export const listMeetings = (admin: AdminContext, show: string) => read<Meeting[]>(admin, "crm_meeting_list", { p_show: show });
+
+/** First value of a search parameter, trimmed and capped. */
+export const param = (value: string | string[] | undefined): string => (typeof value === "string" ? value.trim().slice(0, 100) : "");

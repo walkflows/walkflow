@@ -117,3 +117,16 @@ export const IconComment = (p: P) => (
     <path d="M8.5 11h7M8.5 14h4" />
   </Icon>
 );
+export const IconInbox = (p: P) => (
+  <Icon {...p}>
+    <path d="M3 13h5l1.5 3h5L16 13h5" />
+    <path d="M5.5 5h13L21 13v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5z" />
+  </Icon>
+);
+export const IconColumns = (p: P) => (
+  <Icon {...p}>
+    <rect x="3" y="4" width="5" height="16" rx="1" />
+    <rect x="9.5" y="4" width="5" height="11" rx="1" />
+    <rect x="16" y="4" width="5" height="7" rx="1" />
+  </Icon>
+);

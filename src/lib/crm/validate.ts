@@ -1,0 +1,180 @@
+/**
+ * Checks and cleans CRM form input on the server before it reaches the database (which has its own limits too).
+ * No imports on purpose, so scripts/test-crm.mjs can run this file directly.
+ */
+export type Values = Record<string, string>;
+export type Checked = { ok: true; clean: Values } | { ok: false; fieldErrors: Values };
+
+type Rule = {
+  label: string;
+  max: number;
+  required?: boolean;
+  multiline?: boolean;
+  type?: "email" | "date" | "amount" | "url" | "https" | "code";
+  options?: readonly string[];
+};
+
+const EMAIL = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
+const AMOUNT = /^\d{1,10}(\.\d{1,2})?$/;
+const CODE = /^[A-Za-z0-9_-]{2,120}$/;
+
+function tidy(value: unknown, multiline: boolean): string {
+  if (typeof value !== "string") return "";
+  const unified = value.replace(/\r\n?/g, "\n");
+  const noControls = Array.from(unified, (ch) => {
+    const c = ch.charCodeAt(0);
+    return c === 127 || (c < 32 && !(multiline && ch === "\n")) ? " " : ch;
+  }).join("");
+  return (multiline ? noControls : noControls.replace(/\s+/g, " ")).trim();
+}
+
+const isDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`)) && new Date(`${v}T00:00:00Z`).toISOString().startsWith(v);
+
+const isWebUrl = (v: string, httpsOnly: boolean) => {
+  try {
+    const u = new URL(v);
+    return !u.username && !u.password && (u.protocol === "https:" || (!httpsOnly && u.protocol === "http:"));
+  } catch {
+    return false;
+  }
+};
+
+/** Only the listed fields come through; anything else the browser sends is dropped. */
+export function check(input: Record<string, unknown>, rules: Record<string, Rule>): Checked {
+  const clean: Values = {};
+  const fieldErrors: Values = {};
+  for (const [key, rule] of Object.entries(rules)) {
+    let value = tidy(input[key], rule.multiline ?? false);
+    if (!value) {
+      if (rule.required) fieldErrors[key] = `${rule.label} is required.`;
+      clean[key] = "";
+      continue;
+    }
+    if (rule.type === "amount") value = value.replace(/,/g, "");
+    if (rule.type === "email") value = value.toLowerCase();
+    if (value.length > rule.max) fieldErrors[key] = `${rule.label} must be ${rule.max} characters or fewer.`;
+    else if (rule.options && !rule.options.includes(value)) fieldErrors[key] = `Choose ${rule.label.toLowerCase()} from the list.`;
+    else if (rule.type === "email" && !EMAIL.test(value)) fieldErrors[key] = "Enter a valid email address.";
+    else if (rule.type === "date" && !isDate(value)) fieldErrors[key] = "Enter a valid date.";
+    else if (rule.type === "amount" && !AMOUNT.test(value)) fieldErrors[key] = "Enter a number, for example 1500 or 1500.50.";
+    else if (rule.type === "url" && !isWebUrl(value, false)) fieldErrors[key] = "Enter a full web address starting with https://";
+    else if (rule.type === "https" && !isWebUrl(value, true)) fieldErrors[key] = "Enter a full link starting with https://";
+    else if (rule.type === "code" && !CODE.test(value)) fieldErrors[key] = `${rule.label} is not valid.`;
+    clean[key] = value;
+  }
+  return Object.keys(fieldErrors).length ? { ok: false, fieldErrors } : { ok: true, clean };
+}
+
+const person = {
+  name: { label: "Name", max: 300, required: true },
+  email: { label: "Email", max: 254, type: "email" },
+  whatsapp: { label: "WhatsApp number", max: 40 },
+  job_role: { label: "Role", max: 300 },
+  preferred_method: { label: "Contact method", max: 10, options: ["email", "whatsapp"] },
+} satisfies Record<string, Rule>;
+
+const work = {
+  service: { label: "Service", max: 80 },
+  value_amount: { label: "Value", max: 13, type: "amount" },
+  currency: { label: "Currency", max: 3, type: "code" },
+  next_action: { label: "Next action", max: 300 },
+  follow_up_on: { label: "Follow-up date", max: 10, type: "date" },
+} satisfies Record<string, Rule>;
+
+/** Added alongside any other field errors, so everything wrong is shown at once. */
+const valueNeedsCurrency = (input: Record<string, unknown>, result: Checked): Checked =>
+  typeof input.value_amount === "string" && input.value_amount.trim() && !input.currency
+    ? { ok: false, fieldErrors: { ...(result.ok ? {} : result.fieldErrors), currency: "Choose a currency for the value." } }
+    : result;
+
+const source = { source_key: { label: "Source", max: 40, required: true, type: "code" }, external_ref: { label: "Form number", max: 120, type: "code" } } satisfies Record<string, Rule>;
+
+/** `existingClient`: the lead is added from a client profile, so no person details are asked for. */
+export const checkNewLead = (input: Record<string, unknown>, existingClient: boolean): Checked =>
+  valueNeedsCurrency(
+    input,
+    check(input, {
+      ...source,
+      ...(existingClient
+        ? {}
+        : { ...person, company: { label: "Business name", max: 300 }, country: { label: "Country", max: 80 }, website: { label: "Website", max: 500, type: "url" } }),
+      ...work,
+      message: { label: "What they need", max: 5000, multiline: true },
+    }),
+  );
+
+export const checkLeadUpdate = (input: Record<string, unknown>): Checked =>
+  valueNeedsCurrency(input, check(input, { stage_key: { label: "Stage", max: 40, required: true, type: "code" }, lost_reason: { label: "Reason", max: 300 }, ...work }));
+
+export const checkClient = (input: Record<string, unknown>): Checked =>
+  check(input, {
+    name: { label: "Name", max: 300, required: true },
+    status: { label: "Status", max: 10, required: true, options: ["prospect", "client", "past"] },
+    country: { label: "Country", max: 80 },
+    time_zone: { label: "Time zone", max: 60 },
+    currency: { label: "Currency", max: 3, type: "code" },
+    website: { label: "Website", max: 500, type: "url" },
+  });
+
+export const checkContact = (input: Record<string, unknown>): Checked => check(input, { ...person, is_primary: { label: "Main contact", max: 4, options: ["true"] } });
+
+export const checkNote = (input: Record<string, unknown>): Checked => check(input, { body: { label: "Note", max: 8000, required: true, multiline: true } });
+
+export const checkActivity = (input: Record<string, unknown>): Checked =>
+  check(input, {
+    kind: { label: "Type", max: 10, required: true, options: ["call", "chat", "email", "other"] },
+    summary: { label: "What happened", max: 2000, required: true, multiline: true },
+    on: { label: "Date", max: 10, type: "date" },
+  });
+
+export const checkFileLink = (input: Record<string, unknown>): Checked =>
+  check(input, { label: { label: "Name", max: 200, required: true }, url: { label: "Link", max: 1000, required: true, type: "https" } });
+
+const projectFields = {
+  name: { label: "Project name", max: 200, required: true },
+  service: { label: "Service", max: 80 },
+  price_amount: { label: "Price", max: 13, type: "amount" },
+  currency: { label: "Currency", max: 3, type: "code" },
+  starts_on: { label: "Start date", max: 10, type: "date" },
+  due_on: { label: "Deadline", max: 10, type: "date" },
+} satisfies Record<string, Rule>;
+
+const priceNeedsCurrency = (input: Record<string, unknown>, result: Checked): Checked =>
+  typeof input.price_amount === "string" && input.price_amount.trim() && !input.currency
+    ? { ok: false, fieldErrors: { ...(result.ok ? {} : result.fieldErrors), currency: "Choose a currency for the price." } }
+    : result;
+
+export const checkNewProject = (input: Record<string, unknown>): Checked => priceNeedsCurrency(input, check(input, projectFields));
+
+export const checkProject = (input: Record<string, unknown>): Checked => {
+  const result = priceNeedsCurrency(
+    input,
+    check(input, {
+      ...projectFields,
+      status: { label: "Status", max: 10, required: true, options: ["active", "on_hold", "completed", "cancelled"] },
+      handover_on: { label: "Handover date", max: 10, type: "date" },
+      care_period: { label: "Care period", max: 8, options: ["1_week", "2_weeks", "1_month"] },
+    }),
+  );
+  if (result.ok && result.clean.starts_on && result.clean.due_on && result.clean.due_on < result.clean.starts_on) return { ok: false, fieldErrors: { due_on: "The deadline is before the start date." } };
+  return result;
+};
+
+/** `meeting`: the step is a call or chat. A chat needs a short note before it can be ticked off. */
+export const checkStep = (input: Record<string, unknown>, meeting: boolean): Checked => {
+  const rules: Record<string, Rule> = {
+    done: { label: "Done", max: 4, options: ["true"] },
+    done_on: { label: "Done on", max: 10, type: "date" },
+    due_on: { label: "Due date", max: 10, type: "date" },
+    note: { label: "Note", max: 2000, multiline: true },
+  };
+  if (meeting) rules.meeting_mode = { label: "Call or chat", max: 4, required: true, options: ["call", "chat"] };
+  const result = check(input, rules);
+  if (meeting && input.done === "true" && input.meeting_mode === "chat" && !(typeof input.note === "string" && input.note.trim()))
+    return { ok: false, fieldErrors: { ...(result.ok ? {} : result.fieldErrors), note: "Add a short note about the chat before ticking it off." } };
+  return result;
+};
+
+export const checkTask = (input: Record<string, unknown>): Checked => check(input, { title: { label: "Task", max: 300, required: true }, due_on: { label: "Deadline", max: 10, type: "date" } });
+
+export const checkStageName = (input: Record<string, unknown>): Checked => check(input, { name: { label: "Stage name", max: 40, required: true } });

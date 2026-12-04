@@ -4,15 +4,18 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { signOut } from "@/app/admin/(dashboard)/actions";
-import { IconBlog, IconComment, IconFolder, IconGift, IconGlobe, IconLogout, IconUsers } from "@/components/admin/icons";
+import { IconBlog, IconCalendar, IconColumns, IconComment, IconFolder, IconGift, IconGlobe, IconInbox, IconLogout, IconUsers } from "@/components/admin/icons";
 import { adminDisplayName, adminNav } from "@/content/admin-nav";
 import { cx } from "@/lib/utils";
 
 const navIcons: Record<string, ReactNode> = {
   blog: <IconBlog />,
   comments: <IconComment />,
-  leads: <IconUsers />,
+  leads: <IconInbox />,
+  pipeline: <IconColumns />,
+  clients: <IconUsers />,
   projects: <IconFolder />,
+  meetings: <IconCalendar />,
   referrals: <IconGift />,
 };
 
