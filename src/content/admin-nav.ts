@@ -16,6 +16,7 @@ export const adminNav: AdminNavItem[] = [
   { id: "meetings", label: "Meetings", href: "/admin/meetings", status: "live", group: "Every day" },
   { id: "clients", label: "Clients", href: "/admin/clients", status: "live", group: "Delivery" },
   { id: "projects", label: "Projects", href: "/admin/projects", status: "live", group: "Delivery" },
+  { id: "money", label: "Money", href: "/admin/money", status: "live", group: "Delivery" },
   { id: "referrals", label: "Referrals", href: "/admin/referrals", status: "soon", group: "Delivery" },
   { id: "blog", label: "Blog", href: "/admin/blog", status: "live", group: "Website" },
   { id: "comments", label: "Comments", href: "/admin/comments", status: "live", group: "Website" },

@@ -1,5 +1,5 @@
 import type { AdminContext } from "@/lib/admin/auth";
-import type { ClientDetail, ClientRow, ClientWork, LeadCounts, LeadDetail, LeadRow, Lists, Meeting, ProjectDetail, ProjectRow, TodayView } from "./types";
+import type { ClientDetail, ClientMoney, DocumentDetail, MoneyView, ProjectMoney, ClientRow, ClientWork, LeadCounts, LeadDetail, LeadRow, Lists, Meeting, ProjectDetail, ProjectRow, TodayView } from "./types";
 
 /**
  * CRM reads. Each is one database function that runs as the signed-in admin, so Row Level Security applies.
@@ -34,6 +34,14 @@ export const getProject = (admin: AdminContext, id: string) => read<ProjectDetai
 export const getClientWork = (admin: AdminContext, id: string) => read<ClientWork>(admin, "crm_client_work", { p_client: id });
 
 export const listMeetings = (admin: AdminContext, show: string) => read<Meeting[]>(admin, "crm_meeting_list", { p_show: show });
+
+export const getMoney = (admin: AdminContext) => read<MoneyView>(admin, "crm_money_view");
+
+export const getProjectMoney = (admin: AdminContext, id: string) => read<ProjectMoney | null>(admin, "crm_money_project", { p_project: id });
+
+export const getClientMoney = (admin: AdminContext, id: string) => read<ClientMoney | null>(admin, "crm_money_client", { p_client: id });
+
+export const getDocument = (admin: AdminContext, id: string) => read<DocumentDetail | null>(admin, "crm_document_get", { p_id: id });
 
 export const getToday = (admin: AdminContext) => read<TodayView>(admin, "crm_today_view");
 

@@ -76,6 +76,9 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
           <Link href="/admin/projects" className={adminBtn.outline}>
             All projects
           </Link>
+          <Link href={`/admin/money/project/${project.id}`} className={adminBtn.primary}>
+            Money
+          </Link>
           <Link href={`/admin/clients/${client.id}`} className={adminBtn.dark}>
             Client profile
           </Link>

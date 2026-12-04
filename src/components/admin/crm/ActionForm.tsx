@@ -180,7 +180,7 @@ export function ActionButton({ action, label, confirm, className, ariaLabel, dis
           <button type="button" onClick={run} disabled={pending} className={adminBtn.dark}>
             Yes
           </button>
-          <button type="button" onClick={() => setAsking(false)} className={adminBtn.outline}>
+          <button type="button" onClick={() => { setAsking(false); setError(""); }} className={adminBtn.outline}>
             No
           </button>
         </>

@@ -1,5 +1,5 @@
 // Focused checks for the CRM form rules. Run: node scripts/test-crm.mjs (starts nothing, sends nothing).
-import { check as run, checkActivity, checkContact, checkFileLink, checkLeadUpdate, checkNewLead, checkNewProject, checkNote, checkProject, checkStep, checkTask } from "../src/lib/crm/validate.ts";
+import { check as run, checkActivity, checkContact, checkCredit, checkDocument, checkLine, checkNewDocument, checkPaid, checkPayment, checkFileLink, checkLeadUpdate, checkNewLead, checkNewProject, checkNote, checkProject, checkStep, checkTask } from "../src/lib/crm/validate.ts";
 
 let failed = 0;
 const check = (name, ok, detail) => {
@@ -43,6 +43,16 @@ check("chat step with a note passes", checkStep({ done: "true", meeting_mode: "c
 r = checkStep({ done: "true", meeting_mode: "chat" }, false);
 check("a non-meeting step ignores call or chat", r.ok && !("meeting_mode" in r.clean), r);
 check("task needs a title", !checkTask({ due_on: "2027-01-01" }).ok);
+
+check("document needs a type, title and currency", !checkNewDocument({}).ok);
+check("unknown document type refused", !checkNewDocument({ kind: "receipt", title: "x", currency: "USD" }).ok);
+r = checkDocument({ title: "x", currency: "USD", status: "paid", total: "5" });
+check("status and total cannot be sent by the browser", r.ok && !("status" in r.clean) && !("total" in r.clean), r);
+check("a discount line is allowed", checkLine({ description: "x", quantity: "1", unit_price: "-50" }).ok);
+check("zero quantity refused", !checkLine({ description: "x", quantity: "0", unit_price: "5" }).ok);
+check("zero or negative payment refused", !checkPayment({ kind: "other", amount: "0", currency: "USD" }).ok && !checkPayment({ kind: "other", amount: "-5", currency: "USD" }).ok);
+check("paid needs a date and a method", !checkPaid({}).ok && checkPaid({ paid_on: "2026-01-02", method: "wise" }).ok);
+check("unknown credit type refused", !checkCredit({ entry: "gift", amount: "5", currency: "USD" }).ok);
 
 console.log(failed ? `\n${failed} FAILED` : "\nAll CRM form checks passed.");
 process.exit(failed ? 1 : 0);
