@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { flagLead, updateLead } from "@/app/admin/(dashboard)/crm-actions";
+import { deleteLead, flagLead, updateLead } from "@/app/admin/(dashboard)/crm-actions";
 import { AdminPage } from "@/components/admin/AdminPage";
 import { ActionButton, ActionForm, Field } from "@/components/admin/crm/ActionForm";
 import { Badge, Card, Details, Notes, Problem, Timeline } from "@/components/admin/crm/parts";
@@ -90,11 +90,17 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
               <Field name="currency" label="Currency" defaultValue={lead.currency} options={[{ value: "", label: "Not set" }, ...currencies.map((c) => ({ value: c, label: c }))]} />
               <Field name="lost_reason" label="If lost, why? (optional)" defaultValue={lead.lost_reason} maxLength={300} wide />
             </ActionForm>
-            <div className="mt-5 border-t border-border pt-4">
+            <div className="mt-5 flex flex-wrap gap-3 border-t border-border pt-4">
               <ActionButton
                 action={flagLead.bind(null, lead.id, "archived", !lead.archived_at)}
                 label={lead.archived_at ? "Restore lead" : "Archive lead"}
                 confirm={lead.archived_at ? undefined : "Hide this lead? You can restore it."}
+              />
+              <ActionButton
+                action={deleteLead.bind(null, lead.id)}
+                label="Delete lead"
+                confirm="Delete this lead for good? This cannot be undone. Its notes, history and calls go too, and so does the client profile if nothing else is attached to it."
+                className={adminBtn.danger}
               />
             </div>
           </Card>

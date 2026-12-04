@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { addProjectFile, addProjectNote, addTask, archiveProject, removeFileLink, removeTask, saveStep, setTaskDone, updateProject } from "@/app/admin/(dashboard)/crm-actions";
+import { addProjectFile, addProjectNote, addTask, archiveProject, deleteProject, removeFileLink, removeTask, saveStep, setTaskDone, updateProject } from "@/app/admin/(dashboard)/crm-actions";
 import { AdminPage } from "@/components/admin/AdminPage";
 import { ActionButton, ActionForm, Checkbox, Field } from "@/components/admin/crm/ActionForm";
 import { Badge, Card, MeetingList, Notes, Problem, Timeline } from "@/components/admin/crm/parts";
@@ -135,8 +135,14 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
               <Field name="handover_on" label="Handover date" type="date" defaultValue={project.handover_on} />
               <Field name="care_period" label="Care period" defaultValue={project.care_period} help="Counted from the handover date." options={[{ value: "", label: "Not set" }, { value: "1_week", label: "1 week" }, { value: "2_weeks", label: "2 weeks" }, { value: "1_month", label: "1 month" }]} />
             </ActionForm>
-            <div className="mt-5 border-t border-border pt-4">
+            <div className="mt-5 flex flex-wrap gap-3 border-t border-border pt-4">
               <ActionButton action={archiveProject.bind(null, project.id, !project.archived_at)} label={project.archived_at ? "Restore project" : "Archive project"} confirm={project.archived_at ? undefined : "Hide this project? You can restore it."} />
+              <ActionButton
+                action={deleteProject.bind(null, project.id)}
+                label="Delete project"
+                confirm="Delete this project for good, with its checklist, tasks, notes, history and saved links? The client and lead stay. This cannot be undone."
+                className={adminBtn.danger}
+              />
             </div>
           </Card>
 

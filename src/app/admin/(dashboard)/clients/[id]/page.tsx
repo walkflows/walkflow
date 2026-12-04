@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { addFileLink, archiveClient, removeFileLink, saveContact, updateClient } from "@/app/admin/(dashboard)/crm-actions";
+import { addFileLink, archiveClient, deleteClient, removeFileLink, saveContact, updateClient } from "@/app/admin/(dashboard)/crm-actions";
 import { AdminPage } from "@/components/admin/AdminPage";
 import { ActionButton, ActionForm, Checkbox, Field } from "@/components/admin/crm/ActionForm";
 import { Badge, Card, MeetingList, Notes, Problem, Timeline } from "@/components/admin/crm/parts";
@@ -177,8 +177,14 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
               <Field name="currency" label="Currency" defaultValue={client.currency} options={[{ value: "", label: "Not set" }, ...currencies.map((c) => ({ value: c, label: c }))]} />
               <Field name="website" label="Website" type="url" defaultValue={client.website} maxLength={500} />
             </ActionForm>
-            <div className="mt-5 border-t border-border pt-4">
+            <div className="mt-5 flex flex-wrap gap-3 border-t border-border pt-4">
               <ActionButton action={archiveClient.bind(null, client.id, !client.archived_at)} label={client.archived_at ? "Restore client" : "Archive client"} confirm={client.archived_at ? undefined : "Hide this client? You can restore it."} />
+              <ActionButton
+                action={deleteClient.bind(null, client.id)}
+                label="Delete client"
+                confirm={`Delete ${client.name} and everything attached for good: contacts, ${leads.length} ${leads.length === 1 ? "lead" : "leads"}, ${work.data?.projects.length ?? 0} ${work.data?.projects.length === 1 ? "project" : "projects"}, calls, notes and history? This cannot be undone.`}
+                className={adminBtn.danger}
+              />
             </div>
           </Card>
         </div>

@@ -99,7 +99,7 @@ export default async function AdminBlogList() {
           {/* Wide screens: table */}
           <table className="hidden w-full text-left text-sm md:table">
             <caption className="sr-only">All blog posts, newest change first</caption>
-            <thead className="bg-surface text-xs uppercase tracking-wide text-muted">
+            <thead className="bg-surface text-xs text-muted">
               <tr>
                 <th scope="col" className="px-5 py-3 font-semibold">Post</th>
                 <th scope="col" className="px-3 py-3 font-semibold">Category</th>

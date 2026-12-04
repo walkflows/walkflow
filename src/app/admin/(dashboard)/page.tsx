@@ -5,5 +5,5 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminHome() {
   await requireAdmin();
-  redirect("/admin/blog");
+  redirect("/admin/today");
 }
