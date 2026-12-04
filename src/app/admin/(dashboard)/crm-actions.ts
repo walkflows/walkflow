@@ -26,6 +26,7 @@ const NOT_ALLOWED = "Your session has ended. Please sign in again.";
 const NOT_FOUND = "That record could not be found. Please refresh the page.";
 const DB_ERROR = "The change could not be saved. Please try again.";
 const CHECK = "Please check the highlighted fields.";
+const KEPT = "This cannot be deleted because it has money or referral records. Archive it instead.";
 
 const fields = (form: FormData): Record<string, unknown> => Object.fromEntries(form.entries());
 
@@ -39,7 +40,7 @@ async function save(ids: (string | null)[], checked: Checked, work: (admin: Admi
   if (ids.some((id) => id !== null && !isUuid(id))) return { ok: false, error: NOT_FOUND };
   if (!checked.ok) return { ok: false, error: CHECK, fieldErrors: checked.fieldErrors };
   const { data, error } = await work(admin, checked.clean);
-  if (error) return { ok: false, error: DB_ERROR };
+  if (error) return { ok: false, error: (error as { code?: string }).code === "23001" ? KEPT : DB_ERROR };
   if (data === false || data === null) return { ok: false, error: NOT_FOUND };
   revalidatePath("/admin", "layout");
   return { ok: true, href: href?.(data) };
@@ -67,6 +68,19 @@ export async function moveLead(id: string, form: FormData): Promise<CrmResult> {
 
 export async function flagLead(id: string, flag: "archived" | "needs_review", on: boolean): Promise<CrmResult> {
   return save([id], nothing, ({ db }) => db.rpc("crm_lead_flag", { p_id: id, p_flag: flag, p_on: on }));
+}
+
+/** Permanent. The database keeps the client profile if anything else is attached to it. */
+export async function deleteLead(id: string): Promise<CrmResult> {
+  return save([id], nothing, ({ db }) => db.rpc("crm_lead_delete", { p_id: id }), () => "/admin/leads");
+}
+
+export async function deleteProject(id: string): Promise<CrmResult> {
+  return save([id], nothing, ({ db }) => db.rpc("crm_project_delete", { p_id: id }), () => "/admin/projects");
+}
+
+export async function deleteClient(id: string): Promise<CrmResult> {
+  return save([id], nothing, ({ db }) => db.rpc("crm_client_delete", { p_id: id }), () => "/admin/clients");
 }
 
 export async function renameStage(key: string, form: FormData): Promise<CrmResult> {
@@ -152,4 +166,13 @@ export async function addProjectFile(projectId: string, form: FormData): Promise
 
 export async function completeMeeting(id: string, on: boolean): Promise<CrmResult> {
   return save([id], nothing, ({ db }) => db.rpc("crm_meeting_complete", { p_id: id, p_on: on }));
+}
+
+/** `days` null means done; a number hides the item until that many days from today. */
+export async function setReminder(key: string, days: number | null): Promise<CrmResult> {
+  return save([], nothing, ({ db }) => db.rpc("crm_reminder_set", { p_key: key, p_days: days }));
+}
+
+export async function setTelegram(on: boolean): Promise<CrmResult> {
+  return save([], nothing, ({ db }) => db.rpc("crm_telegram_set", { p_on: on }));
 }

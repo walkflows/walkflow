@@ -24,13 +24,13 @@ export default async function CommentsPage({ searchParams }: { searchParams: Pro
 
   return (
     <AdminPage title="Comments" description="Nothing appears on a post until you approve it. You can also reply or delete.">
-      <nav aria-label="Filter comments" className="mb-6 flex flex-wrap gap-2">
+      <nav aria-label="Filter comments" className="mb-5 flex flex-wrap gap-1 border-b border-border">
         {filters.map((f) => (
           <Link
             key={f.id}
             href={f.id === "pending" ? "/admin/comments" : `/admin/comments?status=${f.id}`}
             aria-current={filter === f.id ? "page" : undefined}
-            className={cx("inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold transition-colors", filter === f.id ? "border-navy-deep bg-navy-deep text-white" : "border-border bg-white text-ink hover:bg-surface")}
+            className={cx("-mb-px inline-flex min-h-10 items-center gap-2 border-b-2 px-3 text-sm font-semibold transition-colors", filter === f.id ? "border-orange text-ink" : "border-transparent text-muted hover:text-ink")}
           >
             {f.label}
             {f.id === "pending" && waiting > 0 && <span className="rounded-full bg-orange px-1.5 text-[0.7rem] font-bold leading-5 text-navy-deep">{waiting}</span>}

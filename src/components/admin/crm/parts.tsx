@@ -43,19 +43,28 @@ export function Empty({ title, text, children }: { title: string; text: string; 
 
 const tones = { open: "bg-orange/15 text-orange-dark", won: "bg-green-100 text-green-900", lost: "bg-surface text-muted ring-1 ring-border" };
 
+/** A person or business shown by its first letter. */
+export function Avatar({ name }: { name: string }) {
+  return (
+    <span aria-hidden="true" className="grid h-10 w-10 flex-none place-items-center rounded-full bg-orange/15 text-sm font-semibold uppercase text-orange-dark">
+      {name.trim().charAt(0) || "?"}
+    </span>
+  );
+}
+
 export function Badge({ children, tone = "open" }: { children: ReactNode; tone?: Stage["outcome"] }) {
   return <span className={cx("inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold", tones[tone])}>{children}</span>;
 }
 
 export function Tabs({ label, tabs }: { label: string; tabs: { href: string; label: string; current: boolean; count?: number }[] }) {
   return (
-    <nav aria-label={label} className="mb-5 flex flex-wrap gap-2">
+    <nav aria-label={label} className="mb-5 flex flex-wrap gap-1 border-b border-border">
       {tabs.map((t) => (
         <Link
           key={t.href}
           href={t.href}
           aria-current={t.current ? "page" : undefined}
-          className={cx("inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold transition-colors", t.current ? "border-navy-deep bg-navy-deep text-white" : "border-border bg-white text-ink hover:bg-surface")}
+          className={cx("-mb-px inline-flex min-h-10 items-center gap-2 border-b-2 px-3 text-sm font-semibold transition-colors", t.current ? "border-orange text-ink" : "border-transparent text-muted hover:text-ink")}
         >
           {t.label}
           {t.count ? <span className="rounded-full bg-orange px-1.5 text-[0.7rem] font-bold leading-5 text-navy-deep">{t.count}</span> : null}
@@ -73,7 +82,7 @@ export function Details({ items }: { items: [string, ReactNode][] }) {
         .filter(([, value]) => value !== null && value !== undefined && value !== "")
         .map(([label, value]) => (
           <div key={label} className="min-w-0">
-            <dt className="text-xs font-semibold uppercase tracking-wide text-muted">{label}</dt>
+            <dt className="text-xs text-muted">{label}</dt>
             <dd className="mt-0.5 break-words text-sm text-ink">{value}</dd>
           </div>
         ))}

@@ -1,5 +1,5 @@
 // Asks the LIVE database, from outside, with only the public key: can a stranger read or add anything in the CRM?
-// Run on your PC after 0009 to 0012 are applied:   node scripts/check-crm-outsider.mjs
+// Run on your PC after 0009 to 0015 are applied:   node scripts/check-crm-outsider.mjs
 // Reads NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY from .env.local. Prints no values.
 // Every request is expected to be refused. It does not start the website and sends nothing anywhere else.
 import { readFileSync } from "node:fs";
@@ -23,9 +23,10 @@ for (const table of tables) {
   }
 }
 // The step 2 functions must refuse the public key too, and step 3 must refuse it without the n8n secret.
-const functions = ["crm_lists", "crm_lead_list", "crm_client_list", "crm_new_intake_key", "crm_intake", "crm_project_list", "crm_meeting_list"];
+const functions = ["crm_lists", "crm_lead_list", "crm_client_list", "crm_new_intake_key", "crm_intake", "crm_project_list", "crm_meeting_list", "crm_today_view", "crm_telegram_set", "crm_alerts", "crm_lead_delete", "crm_project_delete", "crm_client_delete"];
+const args = { crm_intake: { p_kind: "enquiry", p: {} }, crm_telegram_set: { p_on: false }, crm_alerts: { p_action: "pull" }, crm_lead_delete: { p_id: "00000000-0000-0000-0000-000000000000" }, crm_project_delete: { p_id: "00000000-0000-0000-0000-000000000000" }, crm_client_delete: { p_id: "00000000-0000-0000-0000-000000000000" } };
 for (const fn of functions) {
-  const res = await fetch(`${base}/rest/v1/rpc/${fn}`, { method: "POST", headers, body: fn === "crm_intake" ? JSON.stringify({ p_kind: "enquiry", p: {} }) : "{}" });
+  const res = await fetch(`${base}/rest/v1/rpc/${fn}`, { method: "POST", headers, body: JSON.stringify(args[fn] ?? {}) });
   const body = await res.json().catch(() => ({}));
   const refused = (res.status === 401 || res.status === 403) && body.code === "42501";
   if (!refused) failed++;

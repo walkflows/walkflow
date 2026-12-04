@@ -162,7 +162,8 @@ export function ActionButton({ action, label, confirm, className, ariaLabel, dis
         const outcome = await action();
         if (outcome.ok) {
           setAsking(false);
-          router.refresh();
+          if (outcome.href) router.push(outcome.href);
+          else router.refresh();
         } else setError(outcome.error);
       } catch {
         setError("The connection was interrupted. Please refresh the page.");

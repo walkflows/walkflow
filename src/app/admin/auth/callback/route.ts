@@ -24,5 +24,5 @@ export async function GET(request: NextRequest) {
     await db.auth.signOut();
     return login("denied");
   }
-  return NextResponse.redirect(redirectUrl("/admin/blog", request.url));
+  return NextResponse.redirect(redirectUrl("/admin/today", request.url));
 }

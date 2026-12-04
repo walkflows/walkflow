@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { AdminPage } from "@/components/admin/AdminPage";
-import { Badge, Empty, Problem, Tabs } from "@/components/admin/crm/parts";
+import { Avatar, Badge, Empty, Problem, Tabs } from "@/components/admin/crm/parts";
 import { adminBtn, adminCard } from "@/components/admin/styles";
 import { requireAdmin } from "@/lib/admin/auth";
 import { getLists, listLeads, param } from "@/lib/crm/data";
@@ -89,36 +89,37 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
       </form>
 
       {leads.length === 0 ? (
-        <Empty title={filtered || show !== "active" ? "Nothing matches" : "No leads yet"} text={filtered || show !== "active" ? "Try another view or clear the filters." : "Add your first lead by hand. Website leads will arrive here automatically in a later step."}>
+        <Empty title={filtered || show !== "active" ? "Nothing matches" : "No leads yet"} text={filtered || show !== "active" ? "Try another view or clear the filters." : "Add your first lead by hand. Leads from your automations also appear here."}>
           {!filtered && show === "active" ? add : null}
         </Empty>
       ) : (
-        <ul className="space-y-3">
+        <ul className={cx(adminCard, "divide-y divide-border overflow-hidden")}>
           {leads.map((l) => {
             const stage = stages.find((s) => s.key === l.stage_key);
             const overdue = stage?.outcome === "open" && l.follow_up_at !== null && new Date(l.follow_up_at).toISOString() < now;
             return (
               <li key={l.id}>
-                <Link href={`/admin/leads/${l.id}`} className={cx(adminCard, "block p-4 transition-colors hover:border-orange sm:p-5")}>
-                  <div className="flex flex-wrap items-start justify-between gap-2">
+                <Link href={`/admin/leads/${l.id}`} className="grid gap-x-5 gap-y-2 p-4 transition-colors hover:bg-orange/5 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto] md:items-center">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Avatar name={l.client_name} />
                     <div className="min-w-0">
                       <p className="break-words font-semibold text-ink">{l.client_name}</p>
-                      <p className="break-words text-sm text-muted">{[l.contact_name !== l.client_name ? l.contact_name : null, l.email].filter(Boolean).join(" · ")}</p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      {l.needs_review && <Badge>To check</Badge>}
-                      <Badge tone={stage?.outcome}>{stage?.name ?? l.stage_key}</Badge>
+                      <p className="break-words text-sm text-muted">{[l.contact_name !== l.client_name ? l.contact_name : null, l.email].filter(Boolean).join(", ")}</p>
                     </div>
                   </div>
-                  <p className="mt-2 text-xs text-muted">
-                    {[sources.find((s) => s.key === l.source_key)?.name ?? l.source_key, `received ${day(l.received_at)}`, l.service, money(l.value_amount, l.currency)].filter(Boolean).join(" · ")}
-                  </p>
-                  {(l.next_action || l.follow_up_at) && (
-                    <p className={cx("mt-1.5 break-words text-sm", overdue ? "font-semibold text-red-700" : "text-ink")}>
-                      {overdue ? "Overdue: " : "Next: "}
-                      {[l.next_action, day(l.follow_up_at)].filter(Boolean).join(" · ")}
-                    </p>
-                  )}
+                  <div className="min-w-0">
+                    {(l.next_action || l.follow_up_at) && (
+                      <p className={cx("break-words text-sm", overdue ? "font-semibold text-red-700" : "text-ink")}>
+                        {overdue ? "Overdue: " : ""}
+                        {[l.next_action, day(l.follow_up_at)].filter(Boolean).join(", ")}
+                      </p>
+                    )}
+                    <p className="break-words text-xs text-muted">{[sources.find((s) => s.key === l.source_key)?.name ?? l.source_key, `received ${day(l.received_at)}`, l.service, money(l.value_amount, l.currency)].filter(Boolean).join(", ")}</p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 md:justify-end">
+                    {l.needs_review && <Badge>To check</Badge>}
+                    <Badge tone={stage?.outcome}>{stage?.name ?? l.stage_key}</Badge>
+                  </div>
                 </Link>
               </li>
             );

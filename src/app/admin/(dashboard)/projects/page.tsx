@@ -41,7 +41,10 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
                     <Link href={`/admin/projects/${p.id}`} className={cx(adminCard, "block h-full p-4 transition-colors hover:border-orange")}>
                       <p className="break-words font-semibold text-ink">{p.name}</p>
                       <p className="break-words text-sm text-muted">{[p.client_name, p.status === "on_hold" ? "on hold" : null].filter(Boolean).join(" · ")}</p>
-                      <p className="mt-2 break-words text-sm text-ink">Next step: {p.next_step ?? "all steps done"}</p>
+                      <span aria-hidden="true" className="mt-3 block h-1.5 overflow-hidden rounded-full bg-surface">
+                        <span className="block h-full rounded-full bg-orange" style={{ width: `${p.steps_total ? (100 * p.steps_done) / p.steps_total : 0}%` }} />
+                      </span>
+                      <p className="mt-3 break-words text-sm text-ink">Next step: {p.next_step ?? "all steps done"}</p>
                       {p.next_on && <p className={cx("text-sm", late ? "font-semibold text-red-700" : "text-ink")}>{late ? "Overdue: " : "Next deadline: "}{plainDay(p.next_on)}</p>}
                       <p className="mt-1 text-xs text-muted">{[`${p.steps_done} of ${p.steps_total} steps`, `${p.open_tasks} open ${p.open_tasks === 1 ? "task" : "tasks"}`, p.care_ends_on ? `care ends ${plainDay(p.care_ends_on)}` : null].filter(Boolean).join(" · ")}</p>
                     </Link>

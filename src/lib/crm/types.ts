@@ -101,3 +101,7 @@ export type Task = { id: string; title: string; due_at: string | null; done_at: 
 export type Meeting = { id: string; client_id: string | null; client_name?: string | null; lead_id: string | null; kind: string; status: "scheduled" | "rescheduled" | "cancelled" | "completed"; starts_at: string | null; ends_at: string | null; meet_link: string | null };
 export type ProjectDetail = { project: Project; client: Client; steps: Step[]; tasks: Task[]; files: FileLink[]; meetings: Meeting[]; notes: Note[]; activities: Activity[] };
 export type ClientWork = { projects: Project[]; meetings: Meeting[] };
+
+/** Step 5 (supabase/migrations/0013_crm_reminders.sql). */
+export type DueItem = { key: string; kind: "lead_new" | "followup" | "meeting" | "deadline" | "care"; title: string; detail: string | null; due_on: string; client_id: string | null; lead_id: string | null; project_id: string | null };
+export type TodayView = { today: string; items: DueItem[]; telegram_on: boolean; last_sent_at: string | null; failed_arrivals: number };

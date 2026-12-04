@@ -12,7 +12,7 @@ const errors: Record<string, string> = {
 };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  if (await getAdmin()) redirect("/admin/blog");
+  if (await getAdmin()) redirect("/admin/today");
   const { error } = await searchParams;
   return (
     <div className="flex min-h-screen items-center justify-center px-5 py-12">
