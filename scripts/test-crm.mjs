@@ -1,5 +1,7 @@
 // Focused checks for the CRM form rules. Run: node scripts/test-crm.mjs (starts nothing, sends nothing).
-import { check as run, checkActivity, checkContact, checkCredit, checkDocument, checkLine, checkNewDocument, checkPaid, checkPayment, checkReferral, checkWelcome, checkFileLink, checkLeadUpdate, checkNewLead, checkNewProject, checkNote, checkProject, checkStep, checkTask } from "../src/lib/crm/validate.ts";
+import { toCsv } from "../src/lib/crm/csv.ts";
+import { freeCheckHookUrl } from "../src/lib/free-check-crm.ts";
+import { check as run, checkAutomation, checkActivity, checkContact, checkCredit, checkDocument, checkLine, checkNewDocument, checkPaid, checkPayment, checkReferral, checkWelcome, checkFileLink, checkLeadUpdate, checkNewLead, checkNewProject, checkNote, checkProject, checkStep, checkTask } from "../src/lib/crm/validate.ts";
 
 let failed = 0;
 const check = (name, ok, detail) => {
@@ -56,6 +58,18 @@ check("unknown credit type refused", !checkCredit({ entry: "gift", amount: "5", 
 
 check("a referral needs both sides", !checkReferral({}).ok && checkReferral({ referrer_id: "00000000-0000-4000-8000-000000000001", lead_id: "00000000-0000-4000-8000-000000000002" }).ok);
 check("welcome discount is a whole number from 0 to 50", ["0", "10", "50"].every((v) => checkWelcome({ percent: v }).ok) && ["", "51", "-1", "2.5", "x"].every((v) => !checkWelcome({ percent: v }).ok));
+
+// Step 8: automation settings, export file and the free-check hand-over
+const auto = { business_name: "WALKFLOW", appointment_title: "Call", followup_hours_after_enquiry: "48, 120", calendar_id: "primary", booking_page_link: "", notification_email: "", test_email: "", followup_hours_after_proposal: "" };
+check("good automation settings pass", checkAutomation(auto).ok);
+for (const [k, v] of [["followup_hours_after_enquiry", "soon"], ["calendar_id", "https://x/y"], ["booking_page_link", "http://x.example"], ["notification_email", "a@b"], ["business_name", ""]]) {
+  r = checkAutomation({ ...auto, [k]: v });
+  check(`automation ${k} "${v}" refused`, !r.ok && r.fieldErrors[k], r);
+}
+const csv = toCsv(["a", "b"], [{ a: '=1+1, "x"', b: null }, { a: "+234 800", b: 5 }]);
+check("export file quotes text and disarms formulas", csv === 'a,b\r\n"\'=1+1, ""x""",\r\n\'+234 800,5\r\n', csv);
+check("free check goes beside the enquiry address", freeCheckHookUrl("https://n.example/webhook/walkflow-business/enquiry") === "https://n.example/webhook/walkflow-business/free-check");
+for (const bad of [undefined, "", "https://n.example/webhook/other", "http://n.example/webhook/walkflow-business/enquiry"]) check(`no free check hand-over for ${bad}`, freeCheckHookUrl(bad) === null);
 
 console.log(failed ? `\n${failed} FAILED` : "\nAll CRM form checks passed.");
 process.exit(failed ? 1 : 0);

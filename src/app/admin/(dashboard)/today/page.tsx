@@ -3,9 +3,10 @@ import { setReminder, setTelegram } from "@/app/admin/(dashboard)/crm-actions";
 import { AdminPage } from "@/components/admin/AdminPage";
 import { ActionButton } from "@/components/admin/crm/ActionForm";
 import { Card, Empty, Problem } from "@/components/admin/crm/parts";
+import { mailSilent } from "@/components/admin/crm/emails";
 import { adminBtn, adminCard } from "@/components/admin/styles";
 import { requireAdmin } from "@/lib/admin/auth";
-import { getLists, getToday, listLeads } from "@/lib/crm/data";
+import { getAutomation, getLists, getToday, listLeads } from "@/lib/crm/data";
 import { dueHref } from "@/lib/crm/due";
 import { dayAndTime, plainDay } from "@/lib/crm/format";
 import type { DueItem, LeadRow, Stage } from "@/lib/crm/types";
@@ -60,7 +61,7 @@ function Items({ title, items, urgent }: { title: string; items: DueItem[]; urge
 
 export default async function TodayPage() {
   const admin = await requireAdmin();
-  const [result, lists, leadResult] = await Promise.all([getToday(admin), getLists(admin), listLeads(admin, { show: "active", source: "", stage: "", search: "" })]);
+  const [result, lists, leadResult, automation] = await Promise.all([getToday(admin), getLists(admin), listLeads(admin, { show: "active", source: "", stage: "", search: "" }), getAutomation(admin)]);
   const stages = lists.data && leadResult.data ? <Stages stages={lists.data.stages} leads={leadResult.data.leads} /> : null;
   const add = (
     <Link href="/admin/leads/new" className={adminBtn.primary}>
@@ -87,7 +88,15 @@ export default async function TodayPage() {
     <AdminPage title="Today" greet description={`${plainDay(today)}, Lagos time. Done hides a reminder; it does not change the lead or project.`} actions={add}>
       {failed_arrivals > 0 && (
         <p role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-          {failed_arrivals} automatic {failed_arrivals === 1 ? "arrival" : "arrivals"} could not be saved in the last 7 days. Check the n8n runs.
+          {failed_arrivals} automatic {failed_arrivals === 1 ? "arrival" : "arrivals"} could not be saved in the last 7 days.{" "}
+          <Link href="/admin/automation" className="font-semibold underline underline-offset-2">
+            See which
+          </Link>
+        </p>
+      )}
+      {automation.data && mailSilent(automation.data) && (
+        <p role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          Automatic emails are on, but the automation has not asked for any in the last 15 minutes. Check that n8n is running.
         </p>
       )}
       <div className="grid gap-5">

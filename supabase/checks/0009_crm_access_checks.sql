@@ -1,5 +1,5 @@
 -- WALKFLOW CRM step 1: proof that outsiders cannot read or change anything.
--- Run in the Supabase SQL Editor AFTER 0009_crm_foundations.sql.
+-- Run in the Supabase SQL Editor AFTER the CRM database files, 0009 to 0018.
 -- It creates a few made-up test rows, tries them as a visitor, as a signed-in stranger and as you, and then undoes
 -- everything: nothing is saved. Success shows one row: ALL CRM ACCESS CHECKS PASSED.
 -- Any problem stops with a message starting "FAILED:".
@@ -16,8 +16,8 @@ declare
 begin
   select array_agg(tablename::text order by tablename) into v_tables
   from pg_tables where schemaname = 'public' and tablename like 'crm\_%';
-  if coalesce(array_length(v_tables, 1), 0) <> 23 then
-    raise exception 'FAILED: expected 23 crm_ tables, found %', coalesce(array_length(v_tables, 1), 0);
+  if coalesce(array_length(v_tables, 1), 0) <> 24 then
+    raise exception 'FAILED: expected 24 crm_ tables, found %', coalesce(array_length(v_tables, 1), 0);
   end if;
 
   foreach t in array v_tables loop
