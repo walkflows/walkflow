@@ -206,3 +206,36 @@ export type Report = {
   referrals: { recorded: number; successful: number };
   overdue: DueItem[];
 };
+
+/** Step 8: automatic emails (supabase/migrations/0018_crm_automation.sql). */
+export type EmailRow = {
+  id: string;
+  purpose: "enquiry_confirmation" | "alert_enquiry" | "enquiry_followup" | "proposal_followup" | "alert_booking";
+  status: "waiting" | "sending" | "sent" | "failed" | "needs_checking" | "cancelled";
+  send_at: string;
+  sent_at: string | null;
+  problem: string | null;
+  is_test: boolean;
+  lead_id: string | null;
+  to: string | null;
+  name: string | null;
+  will_stop: string | null;
+};
+export type AutomationSettings = Record<
+  "business_name" | "booking_page_link" | "notification_email" | "test_email" | "followup_hours_after_enquiry" | "followup_hours_after_proposal" | "calendar_id" | "appointment_title",
+  string
+>;
+export type AutomationView = {
+  emails_on: boolean;
+  test_mode: boolean;
+  notify_address: string | null;
+  test_address: string | null;
+  settings: AutomationSettings;
+  seen_mail: string | null;
+  seen_bookings: string | null;
+  problems: EmailRow[];
+  waiting: EmailRow[];
+  recent: EmailRow[];
+  arrivals: { id: string; source: string; ref: string | null; problem: string | null; at: string; lead_id: string | null }[];
+};
+export type LeadEmails = { paused: boolean; replied_at: string | null; emails_on: boolean; emails: EmailRow[] };

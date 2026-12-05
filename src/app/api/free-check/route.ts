@@ -1,5 +1,6 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
 import { trustedClientIp } from "@/lib/client-ip";
+import { recordFreeCheck } from "@/lib/free-check-crm";
 import { freeCheckConfigured, sendFreeCheck, validateFreeCheck, type FreeCheckErrors } from "@/lib/free-check-server";
 import { readLimitedText } from "@/lib/read-body";
 import { sharedRateLimit } from "@/lib/shared-rate-limit";
@@ -48,6 +49,7 @@ export async function POST(request: NextRequest): Promise<Response> {
 
   const result = await sendFreeCheck(checked.data);
   if (result.kind === "sent") {
+    after(() => recordFreeCheck(checked.data)); // into the CRM too, without making the visitor wait
     if (result.tips !== "failed") alreadySent.set(key, now);
     return reply({ ok: true, tips: result.tips });
   }

@@ -86,6 +86,34 @@ await run(configured, async () => {
   check("rate limited", last.status === 429);
 });
 
+// The hand-over to the CRM, against a local stand-in for n8n.
+const hooks = [];
+let hookStatus = 200;
+const n8n = createServer((req, res) => {
+  let raw = "";
+  req.on("data", (c) => (raw += c));
+  req.on("end", () => {
+    hooks.push({ path: req.url, secret: req.headers["x-walkflow-secret"], body: JSON.parse(raw) });
+    res.writeHead(hookStatus).end("{}");
+  });
+});
+await new Promise((r) => n8n.listen(4602, "127.0.0.1", r));
+const arrived = async (count) => {
+  for (let i = 0; i < 40 && hooks.length < count; i++) await new Promise((r) => setTimeout(r, 100));
+  return hooks.length === count;
+};
+await run({ ...configured, N8N_ENQUIRY_WEBHOOK_URL: "http://127.0.0.1:4602/webhook/walkflow-business/enquiry", N8N_ENQUIRY_SECRET: "test-secret", ENQUIRY_TEST_RECEIVER: "1" }, async () => {
+  let r = await send({ ...base, email: "d@example.com" });
+  check("a sent request is also handed to the CRM", r.json.ok === true && (await arrived(1)) && hooks[0].path === "/webhook/walkflow-business/free-check" && hooks[0].secret === "test-secret" && hooks[0].body.email === "d@example.com" && !("hpField" in hooks[0].body));
+  r = await send({ ...base, website: "fail.example", email: "e@example.com" });
+  await new Promise((res) => setTimeout(res, 500));
+  check("a request that was not sent is not handed over", r.json.ok === false && hooks.length === 1);
+  hookStatus = 500;
+  r = await send({ ...base, email: "f@example.com" });
+  check("a CRM problem never shows the visitor an error", r.json.ok === true && (await arrived(2)));
+});
+n8n.close();
+
 brevo.close();
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

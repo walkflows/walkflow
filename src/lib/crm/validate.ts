@@ -245,3 +245,25 @@ export const checkWelcome = (input: Record<string, unknown>): Checked => {
   const result = check(input, { percent: { label: "Welcome discount", max: 2, required: true } });
   return result.ok && !(/^\d{1,2}$/.test(result.clean.percent) && Number(result.clean.percent) <= 50) ? { ok: false, fieldErrors: { percent: "Enter a whole number from 0 to 50." } } : result;
 };
+
+/** Step 8: the automation settings. The database checks the same rules again. */
+export const checkAutomation = (input: Record<string, unknown>): Checked => {
+  const result = check(input, {
+    business_name: { label: "Business name", max: 100, required: true },
+    booking_page_link: { label: "Booking page link", max: 300, type: "https" },
+    notification_email: { label: "Your address", max: 254, type: "email" },
+    test_email: { label: "Test address", max: 254, type: "email" },
+    followup_hours_after_enquiry: { label: "Enquiry follow-up", max: 40 },
+    followup_hours_after_proposal: { label: "Proposal follow-up", max: 40 },
+    calendar_id: { label: "Calendar", max: 200 },
+    appointment_title: { label: "Booking title", max: 100, required: true },
+  });
+  const errors: Values = result.ok ? {} : { ...result.fieldErrors };
+  for (const key of ["followup_hours_after_enquiry", "followup_hours_after_proposal"]) {
+    const v = typeof input[key] === "string" ? (input[key] as string).trim() : "";
+    if (v && !/^\d{1,4}( *, *\d{1,4}){0,4}$/.test(v)) errors[key] = "Enter hours, for example 48 or 48, 120. Leave empty for none.";
+  }
+  const calendar = typeof input.calendar_id === "string" ? input.calendar_id.trim() : "";
+  if (/[\s/]/.test(calendar)) errors.calendar_id = "Enter primary or a calendar address, not a web link.";
+  return Object.keys(errors).length ? { ok: false, fieldErrors: errors } : result;
+};

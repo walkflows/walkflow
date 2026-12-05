@@ -1,5 +1,5 @@
 import type { AdminContext } from "@/lib/admin/auth";
-import type { ClientDetail, ClientMoney, DocumentDetail, MoneyView, ProjectMoney, ClientRow, ClientWork, LeadCounts, LeadDetail, LeadRow, Lists, Meeting, ProjectDetail, ProjectRow, TodayView, LeadReferral, ReferralView, Report } from "./types";
+import type { ClientDetail, ClientMoney, DocumentDetail, MoneyView, ProjectMoney, ClientRow, ClientWork, LeadCounts, LeadDetail, LeadRow, Lists, Meeting, ProjectDetail, ProjectRow, TodayView, LeadReferral, ReferralView, Report, AutomationView, LeadEmails } from "./types";
 
 /**
  * CRM reads. Each is one database function that runs as the signed-in admin, so Row Level Security applies.
@@ -54,3 +54,7 @@ export const getLeadReferral = (admin: AdminContext, leadId: string) => read<Lea
 
 /** `from` (YYYY-MM-DD) limits the report to a period; null means everything. */
 export const getReport = (admin: AdminContext, from: string | null) => read<Report>(admin, "crm_report", { p_from: from });
+
+export const getAutomation = (admin: AdminContext) => read<AutomationView>(admin, "crm_automation_view");
+
+export const getLeadEmails = (admin: AdminContext, id: string) => read<LeadEmails | null>(admin, "crm_lead_emails", { p_lead: id });

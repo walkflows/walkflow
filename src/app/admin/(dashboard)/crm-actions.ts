@@ -5,6 +5,7 @@ import { getAdmin, type AdminContext } from "@/lib/admin/auth";
 import { isUuid } from "@/lib/blog/validate";
 import {
   checkActivity,
+  checkAutomation,
   checkClient,
   checkCost,
   checkCredit,
@@ -79,7 +80,7 @@ export async function moveLead(id: string, form: FormData): Promise<CrmResult> {
   return save([id], nothing, ({ db }) => db.rpc("crm_lead_move", { p_id: id, p_stage: stage }));
 }
 
-export async function flagLead(id: string, flag: "archived" | "needs_review", on: boolean): Promise<CrmResult> {
+export async function flagLead(id: string, flag: "archived" | "needs_review" | "followups_paused", on: boolean): Promise<CrmResult> {
   return save([id], nothing, ({ db }) => db.rpc("crm_lead_flag", { p_id: id, p_flag: flag, p_on: on }));
 }
 
@@ -287,4 +288,16 @@ export async function deleteReferral(id: string): Promise<CrmResult> {
 
 export async function saveWelcomeDiscount(form: FormData): Promise<CrmResult> {
   return save([], checkWelcome(fields(form)), ({ db }, clean) => db.rpc("crm_referral_welcome", { p_percent: Number(clean.percent) }));
+}
+
+export async function saveAutomation(form: FormData): Promise<CrmResult> {
+  return save([], checkAutomation(fields(form)), ({ db }, clean) => db.rpc("crm_automation_save", { p: clean }));
+}
+
+export async function switchEmail(what: "emails" | "test", on: boolean): Promise<CrmResult> {
+  return save([], nothing, ({ db }) => db.rpc("crm_email_switch", { p_what: what, p_on: on }));
+}
+
+export async function setEmail(id: string, action: "cancel" | "retry" | "sent"): Promise<CrmResult> {
+  return save([id], nothing, ({ db }) => db.rpc("crm_email_set", { p_id: id, p_action: action }));
 }

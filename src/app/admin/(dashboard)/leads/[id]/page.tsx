@@ -3,12 +3,13 @@ import { notFound } from "next/navigation";
 import { deleteLead, flagLead, updateLead } from "@/app/admin/(dashboard)/crm-actions";
 import { AdminPage } from "@/components/admin/AdminPage";
 import { ActionButton, ActionForm, Field } from "@/components/admin/crm/ActionForm";
+import { LeadEmailsCard } from "@/components/admin/crm/emails";
 import { Badge, Card, Details, Notes, Problem, Timeline } from "@/components/admin/crm/parts";
 import { LeadReferralCard } from "@/components/admin/crm/referrals";
 import { adminBtn } from "@/components/admin/styles";
 import { requireAdmin } from "@/lib/admin/auth";
 import { isUuid } from "@/lib/blog/validate";
-import { getLead, getLeadReferral, getLists } from "@/lib/crm/data";
+import { getLead, getLeadEmails, getLeadReferral, getLists } from "@/lib/crm/data";
 import { dateValue, day, dayAndTime } from "@/lib/crm/format";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +18,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
   const admin = await requireAdmin();
   const { id } = await params;
   if (!isUuid(id)) notFound();
-  const [lists, result, referral] = await Promise.all([getLists(admin), getLead(admin, id), getLeadReferral(admin, id)]);
+  const [lists, result, referral, emails] = await Promise.all([getLists(admin), getLead(admin, id), getLeadReferral(admin, id), getLeadEmails(admin, id)]);
   const problem = lists.problem ?? result.problem;
   if (problem || !lists.data) {
     return (
@@ -108,6 +109,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
         </div>
 
         <div className="grid min-w-0 gap-5">
+          {emails.data && <LeadEmailsCard leadId={lead.id} info={emails.data} />}
           {referral.data && <LeadReferralCard leadId={lead.id} info={referral.data} />}
           <Timeline clientId={client.id} leadId={lead.id} activities={activities} />
           <Notes clientId={client.id} leadId={lead.id} notes={notes} />
