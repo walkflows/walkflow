@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { BrandMark } from "@/components/admin/BrandMark";
 import { LoginForm } from "@/components/admin/LoginForm";
 import { getAdmin } from "@/lib/admin/auth";
 import { supabaseConfigured } from "@/lib/blog/config";
@@ -17,8 +18,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <div className="flex min-h-screen items-center justify-center px-5 py-12">
       <div className="w-full max-w-md rounded-[var(--radius-lg)] border border-border bg-white p-8 shadow-[var(--shadow-card)]">
-        <p className="font-heading text-xl font-bold">
-          <span className="text-orange-dark">WALK</span>FLOW
+        <p className="flex items-center gap-3 font-heading text-xl font-bold">
+          <BrandMark />
+          <span>
+            <span className="text-orange-dark">WALK</span>FLOW
+          </span>
         </p>
         <h1 className="mt-4 text-2xl text-ink">Admin sign in</h1>
         <p className="mt-2 text-sm text-muted">Private area. We will email a one-time sign-in link to the allowed address.</p>

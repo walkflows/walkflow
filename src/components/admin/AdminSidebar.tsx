@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { signOut } from "@/app/admin/(dashboard)/actions";
+import { BrandMark } from "@/components/admin/BrandMark";
 import { IconBell, IconBlog, IconCalendar, IconChart, IconColumns, IconComment, IconFolder, IconGift, IconGlobe, IconInbox, IconLogout, IconUsers, IconWallet } from "@/components/admin/icons";
 import { adminDisplayName, adminNav } from "@/content/admin-nav";
 import { cx } from "@/lib/utils";
@@ -31,9 +32,7 @@ export function AdminSidebar({ email, pendingComments = 0, onNavigate }: { email
   return (
     <div className="flex h-full min-h-0 flex-col bg-navy-deep text-white">
       <div className="flex items-center gap-3 px-5 pb-5 pt-6">
-        <span aria-hidden="true" className="grid h-9 w-9 flex-none place-items-center rounded-xl bg-orange font-heading text-sm font-bold text-navy-deep">
-          W
-        </span>
+        <BrandMark />
         <div className="min-w-0">
           <p className="font-heading text-base font-bold leading-none">
             <span className="text-orange">WALK</span>FLOW
@@ -93,7 +92,7 @@ export function AdminSidebar({ email, pendingComments = 0, onNavigate }: { email
           </div>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2">
-          <a href="/" target="_blank" rel="noopener" className="inline-flex min-h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-white/10 px-2 text-xs font-medium text-white transition-colors hover:bg-white/20">
+          <a href="https://walkflow.tech" target="_blank" rel="noopener" className="inline-flex min-h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-white/10 px-2 text-xs font-medium text-white transition-colors hover:bg-white/20">
             <IconGlobe className="h-4 w-4" />
             View site
           </a>
