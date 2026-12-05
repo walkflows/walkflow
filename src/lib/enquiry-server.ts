@@ -1,11 +1,10 @@
 /**
  * Server side of the enquiry form: validates a submission, then forwards it
- * to the WALKFLOW BUSINESS n8n workflow ("Receive Website Enquiry"), which
- * saves it to Google Sheets BEFORE answering. Success is only reported when
+ * to the WALKFLOW CRM n8n workflow ("Receive Website Enquiry"), which
+ * saves it to the CRM database BEFORE answering. Success is only reported when
  * n8n confirms the save (or that the same submission was saved earlier).
  *
- * The rules below mirror n8n's own check (automation repo:
- * WALKFLOW/code/sheets/checkEnquiry.js) so visitors get field errors here
+ * The rules below mirror n8n's own check (the "Check Enquiry" box) so visitors get field errors here
  * instead of a round trip; n8n re-checks everything anyway.
  *
  * Secrets: N8N_ENQUIRY_SECRET is sent only from this server as the
