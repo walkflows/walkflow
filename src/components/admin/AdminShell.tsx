@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandMark } from "@/components/admin/BrandMark";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { IconClose, IconMenu } from "@/components/admin/icons";
@@ -35,8 +36,11 @@ export function AdminShell({ email, pendingComments = 0, children }: { email: st
 
       {/* Mobile top bar */}
       <div className="sticky top-0 z-20 flex items-center justify-between gap-3 bg-navy-deep px-4 py-3 text-white lg:hidden">
-        <p className="font-heading text-base font-bold">
-          <span className="text-orange">WALK</span>FLOW <span className="ml-1 font-body text-xs font-medium text-white/55">Admin</span>
+        <p className="flex min-w-0 items-center gap-2.5 font-heading text-base font-bold">
+          <BrandMark className="h-9 w-9" />
+          <span>
+            <span className="text-orange">WALK</span>FLOW <span className="ml-1 hidden font-body text-xs font-medium text-white/55 min-[400px]:inline">Admin</span>
+          </span>
         </p>
         <button ref={menuButton} type="button" onClick={() => setOpen(true)} aria-expanded={open} aria-controls="admin-drawer" className="inline-flex h-10 items-center gap-2 rounded-lg bg-white/10 px-3 text-sm font-semibold hover:bg-white/20">
           <IconMenu />
