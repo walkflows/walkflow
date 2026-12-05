@@ -6,6 +6,8 @@
  * which is why "How long we keep information" below doesn't claim one).
  * `privacyOpenItems` stays exported (and empty) so the page's own
  * draft-banner/noindex logic keeps working if a future change needs it again.
+ * Updated 5 Dec 2026 when enquiries, bookings and automatic emails moved from
+ * the Google Sheet to the private Supabase database (migration 0018).
  *
  * Text format: paragraphs are plain strings. Lists are `{ list: string[] }`.
  */
@@ -15,15 +17,15 @@ export type PrivacySection = { id: string; heading: string; blocks: PrivacyBlock
 export const privacySeo = {
   title: "Privacy Policy",
   description:
-    "How WALKFLOW handles the information you share through our website and how our automations use Google Gmail, Sheets, Drive and Calendar data.",
+    "How WALKFLOW handles the information you share through our website and how our automations use Google Gmail and Calendar data.",
 };
 
 export const privacyIntro = {
   eyebrow: "Privacy",
   heading: "Privacy Policy",
-  lastUpdated: "2 December 2026",
+  lastUpdated: "5 December 2026",
   summary:
-    "This policy explains what information WALKFLOW collects through this website and our enquiry process, how our own automation tools use it, including Google Gmail, Sheets, Drive and Calendar, and the choices you have.",
+    "This policy explains what information WALKFLOW collects through this website and our enquiry process, how our own automation tools use it, including Google Gmail and Calendar, and the choices you have.",
 };
 
 /** Business details still needed before publication. Shown as a review banner while non-empty. */
@@ -57,7 +59,7 @@ export const privacySections: PrivacySection[] = [
     id: "free-check",
     heading: "Free website check",
     blocks: [
-      "If you request a free website check, we receive your name, email address and website address, and use them to arrange and carry out the check. Our email provider, Brevo, delivers the request to us.",
+      "If you request a free website check, we receive your name, email address and website address, and use them to arrange and carry out the check. Our email provider, Brevo, delivers the request to us, and we keep a record of it in our private customer database so we can follow it up.",
       "Email tips are optional and have a separate tick box. If you tick it, Brevo sends you a confirmation email, and you are added to our email list only after you click the link in it. Every marketing email has an unsubscribe link. We remember in your browser that you closed or used the offer, so it is not shown to you again.",
     ],
   },
@@ -79,7 +81,7 @@ export const privacySections: PrivacySection[] = [
         list: [
           "To reply to your enquiry and arrange a conversation about your project.",
           "To send you an email confirming we received your enquiry, and a small number of follow-up emails about your enquiry or a proposal we sent you. Follow-ups stop when you reply, when the enquiry is closed, or when you ask us to stop.",
-          "To keep a private record of enquiries and bookings so nothing is missed.",
+          "To keep a private record of enquiries and bookings so nothing is missed, and, if you become a client, of your project, documents and payments.",
           "To notify WALKFLOW internally (by email or Telegram) that something needs attention.",
         ],
       },
@@ -93,12 +95,11 @@ export const privacySections: PrivacySection[] = [
       "WALKFLOW uses its own automation server (n8n, run privately by WALKFLOW) connected to WALKFLOW’s own Google account. Website visitors do not sign in with Google on this website, and we do not access anyone else’s Google account. The connection is used only as follows:",
       {
         list: [
-          "Gmail: to send emails from WALKFLOW’s Gmail account (enquiry confirmations, follow-ups and internal alerts), and to check new messages arriving in WALKFLOW’s inbox. For each new message the automation looks only at the sender’s address and the subject, to recognise when someone who made an enquiry has replied, so follow-up emails stop. It does not copy or store the content of emails.",
-          "Google Sheets: to save and update enquiries, bookings, scheduled emails and problem reports in WALKFLOW’s own private business spreadsheet.",
-          "Google Drive: only the limited file access that comes with the Google Sheets connection, used to open WALKFLOW’s own spreadsheet. We do not browse, read or change other files in Google Drive.",
-          "Google Calendar: read-only, to see discovery-call bookings in WALKFLOW’s own calendar and record them in the spreadsheet. The automation never creates, changes or deletes calendar events.",
+          "Gmail: to send emails from WALKFLOW’s Gmail account (enquiry confirmations, follow-ups and internal alerts), and to check new messages arriving in WALKFLOW’s inbox. For each new message the automation looks only at the sender’s address, the subject and the time, to recognise when someone who made an enquiry has replied, so follow-up emails stop. It does not copy or store the content or subject of those messages; if the sender matches an enquiry, our database records that they replied and when.",
+          "Google Calendar: read-only, to see discovery-call bookings in WALKFLOW’s own calendar and record them in our private customer database. The automation never creates, changes or deletes calendar events.",
         ],
       },
+      "Enquiries, bookings and the emails we send about them are kept in WALKFLOW’s private customer database, hosted by Supabase. Enquiries and bookings received before 5 December 2026 may also remain in WALKFLOW’s own private Google Sheet until we delete them.",
       "Information received from Google is used only to provide these features for WALKFLOW. It is not sold, not used for advertising, not used to train AI models, and not shared with anyone except as described in this policy or required by law. People at WALKFLOW only look at it when needed to handle an enquiry, a booking or a problem.",
       "WALKFLOW’s use and transfer of information received from Google APIs to any other app will adhere to the Google API Services User Data Policy, including the Limited Use requirements.",
     ],
@@ -119,9 +120,9 @@ export const privacySections: PrivacySection[] = [
         list: [
           "Hostinger: hosts this website and WALKFLOW’s private automation server.",
           "Google Analytics: website statistics, only if you accept analytics, as described above.",
-          "Google: Gmail, Google Sheets, Google Drive and Google Calendar, as described above.",
+          "Google: Gmail and Google Calendar, as described above, and Google Sheets for older records.",
           "Brevo: delivers free website check requests and, only if you confirm, our marketing emails.",
-          "Supabase: private databases for business research and our demo tools.",
+          "Supabase: private databases for enquiries, bookings, client records and automatic emails, for business research and for our demo tools.",
           "Telegram: private notifications to WALKFLOW about new activity or problems.",
           "Outscraper and Hunter: business contact research, as described above.",
         ],

@@ -7,7 +7,7 @@ import { sharedRateLimit } from "@/lib/shared-rate-limit";
 /**
  * POST /api/enquiry — the contact form's only way out.
  * Browser → this route (validation, size + rate limits) → n8n webhook with the
- * X-WalkFlow-Secret header → Google Sheets. Answers 200 only once n8n confirms
+ * X-WalkFlow-Secret header → the CRM database. Answers 200 only once n8n confirms
  * the enquiry is saved. Never logs form contents.
  */
 
