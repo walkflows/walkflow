@@ -16,3 +16,6 @@ export const today = (): string => dateValue(new Date().toISOString());
 
 export const money = (amount: number | null, currency: string | null): string =>
   amount === null || !currency ? "" : new Intl.NumberFormat("en-GB", { style: "currency", currency, currencyDisplay: "code" }).format(amount);
+
+/** True when a time is more than a day old (used for "the sync has stopped" warnings). */
+export const olderThanADay = (iso: string | null, now: number = Date.now()): boolean => Boolean(iso && now - Date.parse(iso) > 24 * 3600_000);

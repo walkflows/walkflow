@@ -9,16 +9,27 @@ import { LeadReferralCard } from "@/components/admin/crm/referrals";
 import { adminBtn } from "@/components/admin/styles";
 import { requireAdmin } from "@/lib/admin/auth";
 import { isUuid } from "@/lib/blog/validate";
-import { getLead, getLeadEmails, getLeadReferral, getLists } from "@/lib/crm/data";
+import { getLead, getLeadEmails, getLeadReferral, getLeadSubscription, getLists } from "@/lib/crm/data";
 import { dateValue, day, dayAndTime } from "@/lib/crm/format";
+import type { LeadSubscription } from "@/lib/crm/types";
 
 export const dynamic = "force-dynamic";
+
+/** Where this person stands on the Brevo email list. Empty when they were never asked. */
+function tipsStatus(s: LeadSubscription | null): string | null {
+  if (!s) return null;
+  if (s.status === "subscribed") return `Confirmed, on the list${s.since ? ` since ${day(s.since)}` : ""}`;
+  if (s.status === "unsubscribed") return "Unsubscribed, or no longer on the list";
+  if (s.status === "blocked") return "Blocked by Brevo (the address cannot be emailed)";
+  if (s.asked) return s.synced ? "Asked, but not confirmed yet (they must click the link in the email)" : "Asked. Not checked yet: the Brevo sync has not run";
+  return null;
+}
 
 export default async function LeadPage({ params }: { params: Promise<{ id: string }> }) {
   const admin = await requireAdmin();
   const { id } = await params;
   if (!isUuid(id)) notFound();
-  const [lists, result, referral, emails] = await Promise.all([getLists(admin), getLead(admin, id), getLeadReferral(admin, id), getLeadEmails(admin, id)]);
+  const [lists, result, referral, emails, subscription] = await Promise.all([getLists(admin), getLead(admin, id), getLeadReferral(admin, id), getLeadEmails(admin, id), getLeadSubscription(admin, id)]);
   const problem = lists.problem ?? result.problem;
   if (problem || !lists.data) {
     return (
@@ -75,6 +86,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
                 ["Source page", lead.source_page],
                 ["Campaign", lead.campaign],
                 ["Marketing consent", lead.marketing_consent === null ? null : lead.marketing_consent ? "Yes" : "No"],
+                ["Email tips list", tipsStatus(subscription.data)],
                 ["Last contacted", day(lead.last_contacted_at)],
               ]}
             />

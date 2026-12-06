@@ -5,8 +5,8 @@ import { EmailList, mailSilent } from "@/components/admin/crm/emails";
 import { Card, Problem } from "@/components/admin/crm/parts";
 import { adminBtn } from "@/components/admin/styles";
 import { requireAdmin } from "@/lib/admin/auth";
-import { getAutomation } from "@/lib/crm/data";
-import { dayAndTime } from "@/lib/crm/format";
+import { getAutomation, getBrevoSeen } from "@/lib/crm/data";
+import { dayAndTime, olderThanADay } from "@/lib/crm/format";
 import { cx } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +27,7 @@ function Switch({ title, state, text, children }: { title: string; state: string
 
 export default async function AutomationPage() {
   const admin = await requireAdmin();
-  const result = await getAutomation(admin);
+  const [result, brevo] = await Promise.all([getAutomation(admin), getBrevoSeen(admin)]);
   const description = "The emails sent for you, and whether everything is arriving.";
   if (!result.data) {
     return (
@@ -39,6 +39,7 @@ export default async function AutomationPage() {
   const view = result.data;
   const s = view.settings;
   const silent = mailSilent(view);
+  const brevoLate = olderThanADay(brevo.data?.synced ?? null);
 
   return (
     <AdminPage
@@ -71,6 +72,8 @@ export default async function AutomationPage() {
               <dd className={cx("text-right", silent ? "font-semibold text-red-700" : "text-ink")}>{view.seen_mail ? dayAndTime(view.seen_mail) : "Never"}</dd>
               <dt className="text-muted">Calendar check last ran</dt>
               <dd className="text-right text-ink">{view.seen_bookings ? dayAndTime(view.seen_bookings) : "Never"}</dd>
+              <dt className="text-muted">Brevo list sync last finished</dt>
+              <dd className={cx("text-right", brevoLate ? "font-semibold text-red-700" : "text-ink")}>{brevo.data ? (brevo.data.synced ? dayAndTime(brevo.data.synced) : "Never") : "Not set up yet"}</dd>
             </dl>
           </Card>
 

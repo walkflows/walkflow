@@ -244,3 +244,15 @@ export type AutomationView = {
   arrivals: { id: string; source: string; ref: string | null; problem: string | null; at: string; lead_id: string | null }[];
 };
 export type LeadEmails = { paused: boolean; replied_at: string | null; emails_on: boolean; emails: EmailRow[] };
+
+/** Step 10 (supabase/migrations/0020_crm_brevo_sync.sql). Brevo -> CRM only. */
+export type SubscriberStatus = "subscribed" | "unsubscribed" | "blocked";
+export type SubscriberRow = { email: string; name: string | null; status: SubscriberStatus; joined: string | null; client_id: string | null; lead_id: string | null };
+export type SubscriberView = {
+  seen: string | null;
+  synced: string | null;
+  counts: { subscribed: number; unsubscribed: number; blocked: number; leads: number; all: number };
+  rows: SubscriberRow[];
+};
+export type LeadSubscription = { asked: boolean | null; status: SubscriberStatus | null; since: string | null; synced: boolean };
+export type BrevoSeen = { seen: string | null; synced: string | null };
