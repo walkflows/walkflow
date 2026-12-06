@@ -22,6 +22,7 @@ import {
   checkPayment,
   checkProject,
   checkReferral,
+  checkReview,
   checkStageName,
   checkStep,
   checkTask,
@@ -156,6 +157,10 @@ export async function archiveProject(id: string, on: boolean): Promise<CrmResult
 
 export async function saveStep(projectId: string, stepId: string, meeting: boolean, form: FormData): Promise<CrmResult> {
   return save([projectId, stepId], checkStep(fields(form), meeting), ({ db }, clean) => db.rpc("crm_step_save", { p_project: projectId, p_step: stepId, p: { ...clean, done: clean.done === "true" } }));
+}
+
+export async function setReview(projectId: string, form: FormData): Promise<CrmResult> {
+  return save([projectId], checkReview(fields(form)), ({ db }, clean) => db.rpc("crm_review_set", { p_project: projectId, p: clean }));
 }
 
 export async function addTask(projectId: string, form: FormData): Promise<CrmResult> {

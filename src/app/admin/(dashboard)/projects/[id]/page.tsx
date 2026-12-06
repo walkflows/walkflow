@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { addProjectFile, addProjectNote, addTask, archiveProject, deleteProject, removeFileLink, removeTask, saveStep, setTaskDone, updateProject } from "@/app/admin/(dashboard)/crm-actions";
+import { addProjectFile, addProjectNote, addTask, archiveProject, deleteProject, removeFileLink, removeTask, saveStep, setReview, setTaskDone, updateProject } from "@/app/admin/(dashboard)/crm-actions";
 import { AdminPage } from "@/components/admin/AdminPage";
 import { ActionButton, ActionForm, Checkbox, Field } from "@/components/admin/crm/ActionForm";
 import { Badge, Card, MeetingList, Notes, Problem, Timeline } from "@/components/admin/crm/parts";
@@ -13,6 +13,24 @@ import type { Step } from "@/lib/crm/types";
 import { cx } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
+
+/** Draft wording for the review request. You send it yourself (email or WhatsApp); the CRM sends nothing. */
+const reviewMessage = (projectName: string) =>
+  `Hi [first name],
+
+Thank you for working with WALKFLOW on ${projectName}. If you are happy with the result, would you share a short review of your experience? It only takes a couple of minutes: [link to where you would like the review posted].
+
+If anything is not right, tell me first and I will fix it.
+
+Thank you,
+Joshua`;
+
+const reviewState = (p: { review_asked_on: string | null; review_result: string | null; review_on: string | null }, now: string) => {
+  if (p.review_result === "received") return `Review received${p.review_on ? ` on ${plainDay(p.review_on)}` : ""}.`;
+  if (p.review_result === "declined") return `No review given${p.review_on ? ` (recorded ${plainDay(p.review_on)})` : ""}.`;
+  if (p.review_asked_on) return p.review_asked_on < now ? `Asked on ${plainDay(p.review_asked_on)}. No answer recorded yet; you get one reminder 7 days after asking.` : `Asked on ${plainDay(p.review_asked_on)}.`;
+  return "Not asked yet. Tick “Ask for a review” on the checklist once you have sent your request.";
+};
 
 const statusName = { active: "Active", on_hold: "On hold", completed: "Completed", cancelled: "Cancelled" };
 
@@ -95,6 +113,32 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
                 <StepRow key={s.id} projectId={project.id} step={s} next={s.id === nextStep} now={now} />
               ))}
             </ol>
+          </Card>
+
+          <Card title="Review">
+            <p className="mb-3 text-sm text-ink">{reviewState(project, now)}</p>
+            <ActionForm key={JSON.stringify([project.review_result, project.review_on, project.review_link])} action={setReview.bind(null, project.id)} submitLabel="Save review result" tone="dark" className="grid gap-3 sm:grid-cols-2">
+              <Field name="result" label="What happened" defaultValue={project.review_result} options={[{ value: "", label: "Waiting for an answer" }, { value: "received", label: "Review received" }, { value: "declined", label: "Declined or not given" }]} />
+              <Field name="on" label="Date (empty means today)" type="date" defaultValue={project.review_on} />
+              <Field name="link" label="Link to the review (optional)" type="url" maxLength={1000} defaultValue={project.review_link} help="Only with a received review. Links only." wide />
+            </ActionForm>
+            {project.review_link && (
+              <p className="mt-3 text-sm">
+                <a href={project.review_link} target="_blank" rel="noopener noreferrer" className="break-words font-semibold text-ink underline underline-offset-2">
+                  Open the review
+                </a>
+              </p>
+            )}
+            <details className="mt-4 rounded-xl border border-border bg-white">
+              <summary className="min-h-12 cursor-pointer px-3 py-3 text-sm font-semibold text-ink">Draft wording to send (edit it first)</summary>
+              <div className="border-t border-border p-3">
+                <label htmlFor="review-draft" className="sr-only">
+                  Draft review request
+                </label>
+                <textarea id="review-draft" readOnly rows={9} defaultValue={reviewMessage(project.name)} className="w-full rounded-xl border border-border bg-surface p-3 text-sm text-ink" />
+                <p className="mt-2 text-xs text-muted">Select the text and copy it. Fill in the square brackets before sending. Nothing is sent from here.</p>
+              </div>
+            </details>
           </Card>
         </div>
 
