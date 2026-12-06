@@ -105,8 +105,8 @@ begin
           marketing_consent = (v_status = 'subscribed'),
           marketing_consent_at = case when v_status = 'subscribed' and l.marketing_consent is not true then coalesce(r.created, now()) else l.marketing_consent_at end
         where l.contact_id = v_contact and l.marketing_consent is distinct from (v_status = 'subscribed');
-        insert into public.crm_activities (client_id, kind, summary)
-        values (v_client, 'system',
+        insert into public.crm_activities (client_id, lead_id, kind, summary)
+        values (v_client, (select l.id from public.crm_leads l where l.contact_id = v_contact order by l.received_at desc limit 1), 'system',
                 case v_status when 'subscribed' then 'Email tips: confirmed and on the email list'
                               when 'unsubscribed' then 'Email tips: unsubscribed or no longer on the email list'
                               else 'Email tips: this address is blocked by Brevo' end);

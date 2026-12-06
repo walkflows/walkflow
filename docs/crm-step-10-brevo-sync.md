@@ -18,7 +18,7 @@ Rules: a person who unsubscribes (or leaves the list) has the lead's "Marketing 
 
 ## To switch it on (one step at a time)
 1. Release the website.
-2. Supabase > **SQL Editor**: run `supabase/migrations/0020_crm_brevo_sync.sql`. Expected: **1, 8, 1**.
+2. Supabase > **SQL Editor**: run `supabase/migrations/0020_crm_brevo_sync.sql`. Expected: **1, 8, 1**. Then run `0021_crm_brevo_timeline.sql` (puts the "Email tips" lines on the lead page too). Expected: **0, 0**.
 3. On the PC: `node scripts/check-crm-outsider.mjs`. Expected: all 88 outsider checks pass.
 4. Brevo: Contacts > Lists > note the **ID** of your list. Profile > **SMTP & API > API keys** > create a key named "n8n CRM sync".
 5. n8n: Credentials > new **Header Auth**, name `Brevo API`, header name `api-key`, value = the new key.
