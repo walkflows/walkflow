@@ -1,7 +1,7 @@
 // Focused checks for the CRM form rules. Run: node scripts/test-crm.mjs (starts nothing, sends nothing).
 import { toCsv } from "../src/lib/crm/csv.ts";
 import { freeCheckHookUrl } from "../src/lib/free-check-crm.ts";
-import { check as run, checkAutomation, checkActivity, checkContact, checkCredit, checkDocument, checkLine, checkNewDocument, checkPaid, checkPayment, checkReferral, checkWelcome, checkFileLink, checkLeadUpdate, checkNewLead, checkNewProject, checkNote, checkProject, checkStep, checkTask } from "../src/lib/crm/validate.ts";
+import { check as run, checkAutomation, checkActivity, checkContact, checkCredit, checkDocument, checkLine, checkNewDocument, checkPaid, checkPayment, checkReferral, checkReview, checkWelcome, checkFileLink, checkLeadUpdate, checkNewLead, checkNewProject, checkNote, checkProject, checkStep, checkTask } from "../src/lib/crm/validate.ts";
 
 let failed = 0;
 const check = (name, ok, detail) => {
@@ -44,6 +44,13 @@ check("chat step needs a note", !r.ok && r.fieldErrors.note, r);
 check("chat step with a note passes", checkStep({ done: "true", meeting_mode: "chat", note: "ok" }, true).ok);
 r = checkStep({ done: "true", meeting_mode: "chat" }, false);
 check("a non-meeting step ignores call or chat", r.ok && !("meeting_mode" in r.clean), r);
+check("review: received with a link and date passes", checkReview({ result: "received", on: "2027-01-05", link: "https://g.page/r/abc" }).ok);
+check("review: empty result reopens it", checkReview({ result: "" }).ok);
+check("review: a link needs a received review", !checkReview({ result: "declined", link: "https://g.page/r/abc" }).ok);
+check("review: result must be listed", !checkReview({ result: "maybe" }).ok);
+for (const bad of ["http://g.page/x", "javascript:alert(1)", "https://u:p@x.com", "g.page/x"]) check(`review link ${bad} refused`, !checkReview({ result: "received", link: bad }).ok);
+check("review: bad date refused", !checkReview({ result: "received", on: "2027-02-30" }).ok);
+check("review: unexpected fields dropped", (() => { const x = checkReview({ result: "received", status: "x" }); return x.ok && !("status" in x.clean); })());
 check("task needs a title", !checkTask({ due_on: "2027-01-01" }).ok);
 
 check("document needs a type, title and currency", !checkNewDocument({}).ok);

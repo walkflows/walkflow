@@ -95,6 +95,11 @@ export type Project = {
   care_period: "1_week" | "2_weeks" | "1_month" | null;
   care_ends_on: string | null;
   archived_at: string | null;
+  /** Step 9 (0019_crm_reviews.sql) */
+  review_asked_on: string | null;
+  review_result: "received" | "declined" | null;
+  review_on: string | null;
+  review_link: string | null;
 };
 export type Step = { id: string; step_key: string; position: number; title: string; meeting_mode: "call" | "chat" | null; note: string | null; due_on: string | null; done_at: string | null };
 export type Task = { id: string; title: string; due_at: string | null; done_at: string | null };

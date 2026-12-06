@@ -177,6 +177,17 @@ export const checkStep = (input: Record<string, unknown>, meeting: boolean): Che
   return result;
 };
 
+/** Step 9: how a review request ended. An empty result reopens it. */
+export const checkReview = (input: Record<string, unknown>): Checked => {
+  const result = check(input, {
+    result: { label: "Result", max: 8, options: ["received", "declined"] },
+    on: { label: "Date", max: 10, type: "date" },
+    link: { label: "Link to the review", max: 1000, type: "https" },
+  });
+  if (result.ok && result.clean.link && result.clean.result !== "received") return { ok: false, fieldErrors: { link: "A link only belongs with a received review." } };
+  return result;
+};
+
 export const checkTask = (input: Record<string, unknown>): Checked => check(input, { title: { label: "Task", max: 300, required: true }, due_on: { label: "Deadline", max: 10, type: "date" } });
 
 export const checkStageName = (input: Record<string, unknown>): Checked => check(input, { name: { label: "Stage name", max: 40, required: true } });
