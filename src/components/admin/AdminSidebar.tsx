@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { signOut } from "@/app/admin/(dashboard)/actions";
 import { BrandMark } from "@/components/admin/BrandMark";
-import { IconBell, IconBlog, IconCalendar, IconChart, IconColumns, IconComment, IconFolder, IconGift, IconGlobe, IconInbox, IconLogout, IconMail, IconUsers, IconWallet } from "@/components/admin/icons";
+import { IconAt, IconBell, IconBlog, IconCalendar, IconChart, IconColumns, IconComment, IconFolder, IconGift, IconGlobe, IconInbox, IconLogout, IconMail, IconUsers, IconWallet } from "@/components/admin/icons";
 import { adminDisplayName, adminNav } from "@/content/admin-nav";
 import { cx } from "@/lib/utils";
 
@@ -22,6 +22,7 @@ const navIcons: Record<string, ReactNode> = {
   money: <IconWallet />,
   reports: <IconChart />,
   automation: <IconMail />,
+  subscribers: <IconAt />,
 };
 
 const groups = [...new Set(adminNav.map((i) => i.group))].map((g) => [g, adminNav.filter((i) => i.group === g && i.status === "live")] as const);

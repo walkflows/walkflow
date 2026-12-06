@@ -1,4 +1,5 @@
 import type { AdminContext } from "@/lib/admin/auth";
+import type { BrevoSeen, LeadSubscription, SubscriberView } from "@/lib/crm/types";
 import type { ClientDetail, ClientMoney, DocumentDetail, MoneyView, ProjectMoney, ClientRow, ClientWork, LeadCounts, LeadDetail, LeadRow, Lists, Meeting, ProjectDetail, ProjectRow, TodayView, LeadReferral, ReferralView, Report, AutomationView, LeadEmails } from "./types";
 
 /**
@@ -58,3 +59,10 @@ export const getReport = (admin: AdminContext, from: string | null) => read<Repo
 export const getAutomation = (admin: AdminContext) => read<AutomationView>(admin, "crm_automation_view");
 
 export const getLeadEmails = (admin: AdminContext, id: string) => read<LeadEmails | null>(admin, "crm_lead_emails", { p_lead: id });
+
+/** Step 10: the Brevo email list. `limit` is for the CSV export. */
+export const getSubscribers = (admin: AdminContext, show: string, search: string, limit = 500) => read<SubscriberView>(admin, "crm_subscriber_list", { p_show: show, p_search: search, p_limit: limit });
+
+export const getLeadSubscription = (admin: AdminContext, leadId: string) => read<LeadSubscription | null>(admin, "crm_lead_subscription", { p_lead: leadId });
+
+export const getBrevoSeen = (admin: AdminContext) => read<BrevoSeen>(admin, "crm_brevo_seen");

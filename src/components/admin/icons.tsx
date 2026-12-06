@@ -154,3 +154,10 @@ export const IconMail = (p: P) => (
     <path d="m4 7 8 6 8-6" />
   </Icon>
 );
+
+export const IconAt = (p: P) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="3.5" />
+    <path d="M15.5 12v1.2a2.3 2.3 0 0 0 4.5 0V12a8 8 0 1 0-3.2 6.4" />
+  </Icon>
+);
