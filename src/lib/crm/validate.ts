@@ -206,6 +206,21 @@ export const checkQuickAdd = (input: Record<string, unknown>, existingClient: bo
   return result;
 };
 
+/** Step 11F: a meeting added by hand. Date and time are Lagos time; a past meeting is recorded as done. */
+export const checkMeeting = (input: Record<string, unknown>): Checked => {
+  const result = check(input, {
+    kind: { label: "Kind", max: 10, required: true, options: ["discovery", "review", "handover", "other"] },
+    mode: { label: "Call or chat", max: 5, required: true, options: ["call", "chat"] },
+    on: { label: "Date", max: 10, required: true, type: "date" },
+    at: { label: "Time", max: 5, required: true },
+    minutes: { label: "Length", max: 3, required: true, options: ["15", "30", "45", "60", "90", "120"] },
+    meet_link: { label: "Meeting link", max: 500, type: "https" },
+    note: { label: "Note", max: 4000, multiline: true },
+  });
+  if (result.ok && !/^([01]\d|2[0-3]):[0-5]\d$/.test(result.clean.at)) return { ok: false, fieldErrors: { at: "Enter a time, for example 14:30." } };
+  return result;
+};
+
 /** `meeting`: the step is a call or chat. A chat needs a short note before it can be ticked off. */
 export const checkStep = (input: Record<string, unknown>, meeting: boolean): Checked => {
   const rules: Record<string, Rule> = {

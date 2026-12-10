@@ -8,30 +8,32 @@ import { cx } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
+// Step 11F: real clients first (the default view); prospects have their own tab.
 const views = [
-  { id: "active", label: "All" },
-  { id: "prospect", label: "Prospects" },
   { id: "client", label: "Clients" },
+  { id: "prospect", label: "Prospects" },
   { id: "past", label: "Past" },
+  { id: "active", label: "All" },
   { id: "archived", label: "Archived" },
 ] as const;
+const defaultView = "client";
 
 export default async function ClientsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const admin = await requireAdmin();
   const query = await searchParams;
-  const show = views.find((v) => v.id === param(query.show))?.id ?? "active";
+  const show = views.find((v) => v.id === param(query.show))?.id ?? defaultView;
   const search = param(query.q);
   const result = await listClients(admin, show, search);
 
   return (
-    <AdminPage title="Clients" description="Every business and person you have a lead or project with.">
+    <AdminPage title="Clients" description="Your clients. Prospects (people you have a lead with but no agreed work yet) are under their own tab.">
       {!result.data ? (
         <Problem problem={result.problem} />
       ) : (
         <>
-          <Tabs label="Client views" tabs={views.map((v) => ({ href: v.id === "active" ? "/admin/clients" : `/admin/clients?show=${v.id}`, label: v.label, current: show === v.id }))} />
+          <Tabs label="Client views" tabs={views.map((v) => ({ href: v.id === defaultView ? "/admin/clients" : `/admin/clients?show=${v.id}`, label: v.label, current: show === v.id }))} />
           <form role="search" action="/admin/clients" className="mb-5 flex flex-wrap items-end gap-2">
-            {show !== "active" && <input type="hidden" name="show" value={show} />}
+            {show !== defaultView && <input type="hidden" name="show" value={show} />}
             <label className="flex min-w-0 flex-1 basis-56 flex-col text-xs font-semibold text-muted">
               Search
               <input type="search" name="q" defaultValue={search} maxLength={100} placeholder="Name, email, number or country" className="mt-1 rounded-xl border border-border bg-white px-3 py-2.5 text-sm text-ink focus:border-orange focus:outline-none focus:ring-2 focus:ring-orange/30" />
@@ -41,8 +43,8 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
             </button>
           </form>
           {result.data.length === 0 ? (
-            <Empty title={search || show !== "active" ? "Nothing matches" : "No clients yet"} text={search || show !== "active" ? "Try another view or search." : "A client profile is created when you add a lead."}>
-              {!search && show === "active" ? (
+            <Empty title={search || show !== defaultView ? "Nothing matches" : "No clients yet"} text={search || show !== defaultView ? "Try another view or search. Prospects are under their own tab." : "Convert a prospect with the Convert to client button, or add work agreed off-site."}>
+              {!search && show === defaultView ? (
                 <Link href="/admin/leads/new" className={adminBtn.primary}>
                   Add lead
                 </Link>

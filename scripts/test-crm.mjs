@@ -1,7 +1,7 @@
 // Focused checks for the CRM form rules. Run: node scripts/test-crm.mjs (starts nothing, sends nothing).
 import { toCsv } from "../src/lib/crm/csv.ts";
 import { freeCheckHookUrl } from "../src/lib/free-check-crm.ts";
-import { check as run, checkAutomation, checkActivity, checkContact, checkCredit, checkDocument, checkLine, checkNewDocument, checkPaid, checkPayment, checkReferral, checkReview, checkWelcome, checkFileLink, checkLeadUpdate, checkNewLead, checkNewProject, checkPhase, checkMerge, checkQuickAdd, checkNote, checkProject, checkStep, checkTask } from "../src/lib/crm/validate.ts";
+import { check as run, checkAutomation, checkActivity, checkContact, checkCredit, checkDocument, checkLine, checkNewDocument, checkPaid, checkPayment, checkReferral, checkReview, checkWelcome, checkFileLink, checkLeadUpdate, checkNewLead, checkNewProject, checkPhase, checkMerge, checkMeeting, checkQuickAdd, checkNote, checkProject, checkStep, checkTask } from "../src/lib/crm/validate.ts";
 
 let failed = 0;
 const check = (name, ok, detail) => {
@@ -50,6 +50,11 @@ check("quick add: from a client profile no name is needed", checkQuickAdd({ ...q
 check("quick add: status only prospect or client", !checkQuickAdd({ ...qa, status: "past" }, false).ok);
 check("quick add: price needs a currency, deadline not before start", !checkQuickAdd({ ...qa, price_amount: "5" }, false).ok && !checkQuickAdd({ ...qa, starts_on: "2027-02-02", due_on: "2027-02-01" }, false).ok);
 check("quick add: unknown fields are dropped", !("admin" in (checkQuickAdd({ ...qa, admin: "x" }, false).clean ?? {})));
+const mt = { kind: "discovery", mode: "call", on: "2030-01-02", at: "14:30", minutes: "30" };
+check("meeting: a valid meeting passes", checkMeeting(mt).ok);
+check("meeting: date and time required, time must be HH:MM", !checkMeeting({ ...mt, on: "" }).ok && !checkMeeting({ ...mt, at: "" }).ok && !checkMeeting({ ...mt, at: "25:00" }).ok && !checkMeeting({ ...mt, at: "2pm" }).ok);
+check("meeting: kind, mode and length only from the lists", !checkMeeting({ ...mt, kind: "party" }).ok && !checkMeeting({ ...mt, mode: "fax" }).ok && !checkMeeting({ ...mt, minutes: "999" }).ok);
+check("meeting: link must be https", !checkMeeting({ ...mt, meet_link: "http://x.example" }).ok && checkMeeting({ ...mt, meet_link: "https://meet.example/x" }).ok);
 check("project details no longer take price or deadline", (() => { const r = checkProject({ name: "x", status: "active", price_amount: "5", due_on: "2027-01-01" }); return r.ok && !("price_amount" in r.clean) && !("due_on" in r.clean); })());
 check("unknown care period refused", !checkProject({ name: "x", status: "active", care_period: "1_year" }).ok);
 r = checkStep({ done: "true", meeting_mode: "chat" }, true);

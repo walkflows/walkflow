@@ -6,33 +6,15 @@ import { Card, Empty, Problem } from "@/components/admin/crm/parts";
 import { mailSilent } from "@/components/admin/crm/emails";
 import { adminBtn, adminCard } from "@/components/admin/styles";
 import { requireAdmin } from "@/lib/admin/auth";
-import { getAutomation, getLists, getToday, listLeads, listProjects } from "@/lib/crm/data";
+import { getAutomation, getToday, listProjects } from "@/lib/crm/data";
 import { dueHref } from "@/lib/crm/due";
 import { dayAndTime, plainDay } from "@/lib/crm/format";
-import type { DueItem, LeadRow, ProjectRow, Stage } from "@/lib/crm/types";
+import type { DueItem, ProjectRow } from "@/lib/crm/types";
 import { cx } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
 const quiet = "inline-flex min-h-9 items-center rounded-lg px-2.5 text-sm font-medium text-muted transition-colors hover:bg-surface hover:text-ink disabled:opacity-60";
-
-/** Where every lead stands right now. Each part opens that stage's leads. */
-function Stages({ stages, leads }: { stages: Stage[]; leads: LeadRow[] }) {
-  return (
-    <nav aria-label="Leads by stage" className={cx(adminCard, "grid grid-cols-2 gap-px overflow-hidden bg-border sm:grid-cols-3 xl:grid-cols-6")}>
-      {stages.map((s) => {
-        const count = leads.filter((l) => l.stage_key === s.key).length;
-        return (
-          <Link key={s.key} href={`/admin/leads?stage=${s.key}`} className="relative bg-white px-4 pb-4 pt-3.5 transition-colors hover:bg-orange/5">
-            <span className="block text-sm text-muted">{s.name}</span>
-            <span className="mt-1 block text-2xl font-semibold tabular-nums text-ink">{count}</span>
-            <span aria-hidden="true" className={cx("absolute inset-x-0 bottom-0 h-1", count === 0 ? "bg-transparent" : s.outcome === "won" ? "bg-green-600" : s.outcome === "lost" ? "bg-border" : "bg-orange")} />
-          </Link>
-        );
-      })}
-    </nav>
-  );
-}
 
 function Items({ title, items, urgent }: { title: string; items: DueItem[]; urgent?: boolean }) {
   if (items.length === 0) return null;
@@ -97,14 +79,8 @@ function NextActions({ projects, today }: { projects: ProjectRow[]; today: strin
 
 export default async function TodayPage() {
   const admin = await requireAdmin();
-  const [result, lists, leadResult, automation, projectResult] = await Promise.all([
-    getToday(admin),
-    getLists(admin),
-    listLeads(admin, { show: "active", source: "", stage: "", search: "" }),
-    getAutomation(admin),
-    listProjects(admin, "active"),
-  ]);
-  const stages = lists.data && leadResult.data ? <Stages stages={lists.data.stages} leads={leadResult.data.leads} /> : null;
+  // Step 11F: the leads-by-stage strip was removed here; Pipeline shows it.
+  const [result, automation, projectResult] = await Promise.all([getToday(admin), getAutomation(admin), listProjects(admin, "active")]);
   const add = (
     <>
       <Link href="/admin/quick-add" className={adminBtn.dark}>
@@ -120,7 +96,6 @@ export default async function TodayPage() {
     return (
       <AdminPage title="Today" greet actions={add}>
         <div className="grid gap-5">
-          {stages}
           <Problem problem={result.problem} />
         </div>
       </AdminPage>
@@ -147,7 +122,6 @@ export default async function TodayPage() {
         </p>
       )}
       <div className="grid gap-5">
-        {stages}
         {projectResult.data && <NextActions projects={projectResult.data} today={today} />}
         {items.length === 0 && <Empty title="You are up to date" text="New leads, calls, follow-ups and deadlines will appear here." />}
         <Items title="Overdue" urgent items={rest.filter((i) => i.due_on < today)} />

@@ -23,6 +23,7 @@ import {
   updateProject,
 } from "@/app/admin/(dashboard)/crm-actions";
 import { AdminPage } from "@/components/admin/AdminPage";
+import { AddMeeting } from "@/components/admin/crm/meetings";
 import {
   ActionButton,
   ActionForm,
@@ -95,7 +96,7 @@ const reviewState = (
     return p.review_asked_on < now
       ? `Asked on ${plainDay(p.review_asked_on)}. No answer recorded yet; you get one reminder 7 days after asking.`
       : `Asked on ${plainDay(p.review_asked_on)}.`;
-  return "Not asked yet. Tick “Ask for a review” on the checklist once you have sent your request.";
+  return "Not asked yet. Send your request (draft wording below), then press “I have sent the request”.";
 };
 
 const statusName = {
@@ -318,7 +319,7 @@ const stepGuide: Record<
     hint: "Hand the work over. Ticking this sets the handover date and starts the care period.",
   },
   ask_review: {
-    hint: "Send your review request (draft in the Review card), then tick this.",
+    hint: "Send your review request (draft wording in the Review card), then press “I have sent the request” there.",
     link: "review",
   },
   care_plan: { hint: "Offer the care plan before the care period ends." },
@@ -780,6 +781,8 @@ export default async function ProjectPage({
   const { currencies } = lists.data;
   const now = today();
   const jobSteps = steps.filter((s) => !s.phase_id);
+  // The review request lives in the Review card only (not repeated in the checklist).
+  const askStep = jobSteps.find((s) => s.step_key === "ask_review");
   const currency = totals.currency ?? project.currency;
   const current =
     phases.find((f) => !closed(f.status)) ?? phases[phases.length - 1];
@@ -1021,13 +1024,27 @@ export default async function ProjectPage({
           <Card title="Once per job">
             <p className="mb-3 text-sm text-muted">
               Steps done once for the whole job, whatever the number of phases.
-              Open a step to tick it off or add a note.
+              Open a step to tick it off or add a note. Asking for a review is
+              in the Review card.
             </p>
-            <Checklist projectId={project.id} steps={jobSteps} now={now} />
+            <Checklist
+              projectId={project.id}
+              steps={jobSteps.filter((s) => s.step_key !== "ask_review")}
+              now={now}
+            />
           </Card>
 
           <Card title="Review" id="review">
             <p className="mb-3 text-sm text-ink">{reviewState(project, now)}</p>
+            {askStep && !askStep.done_at && !project.review_asked_on && (
+              <div className="mb-4">
+                <ActionButton
+                  action={tickStep.bind(null, project.id, askStep.id)}
+                  label="I have sent the request"
+                  className={adminBtn.primary}
+                />
+              </div>
+            )}
             <ActionForm
               key={JSON.stringify([
                 project.review_result,
@@ -1409,6 +1426,7 @@ export default async function ProjectPage({
               meetings={meetings}
               empty="No meetings linked to this project."
             />
+            <AddMeeting to={{ projectId: project.id }} />
           </Card>
           <Notes
             clientId={client.id}

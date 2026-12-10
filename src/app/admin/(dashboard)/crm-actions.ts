@@ -14,6 +14,7 @@ import {
   checkFileLink,
   checkLeadUpdate,
   checkLine,
+  checkMeeting,
   checkMerge,
   checkQuickAdd,
   checkNewDocument,
@@ -204,6 +205,13 @@ export async function addProjectNote(projectId: string, form: FormData): Promise
 
 export async function addProjectFile(projectId: string, form: FormData): Promise<CrmResult> {
   return save([projectId], checkFileLink(fields(form)), ({ db }, clean) => db.rpc("crm_project_file_add", { p_project: projectId, p_label: clean.label, p_url: clean.url }));
+}
+
+/** Step 11F: a call or chat agreed outside the booking page, on a lead, client or project. */
+export async function addMeeting(to: { leadId?: string; clientId?: string; projectId?: string }, form: FormData): Promise<CrmResult> {
+  return save([to.leadId ?? null, to.clientId ?? null, to.projectId ?? null], checkMeeting(fields(form)), ({ db }, clean) =>
+    db.rpc("crm_meeting_add", { p: { ...clean, lead_id: to.leadId ?? "", client_id: to.clientId ?? "", project_id: to.projectId ?? "" } }),
+  );
 }
 
 export async function completeMeeting(id: string, on: boolean): Promise<CrmResult> {

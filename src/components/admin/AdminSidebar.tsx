@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { signOut } from "@/app/admin/(dashboard)/actions";
 import { BrandMark } from "@/components/admin/BrandMark";
-import { IconAt, IconBell, IconBlog, IconCalendar, IconChart, IconColumns, IconComment, IconFolder, IconGift, IconGlobe, IconInbox, IconLogout, IconMail, IconUsers, IconWallet } from "@/components/admin/icons";
+import { IconAlert, IconAt, IconBell, IconBlog, IconCalendar, IconChart, IconColumns, IconComment, IconFolder, IconGift, IconGlobe, IconInbox, IconLogout, IconSettings, IconUsers, IconWallet } from "@/components/admin/icons";
 import { adminDisplayName, adminNav } from "@/content/admin-nav";
 import { cx } from "@/lib/utils";
 
@@ -21,7 +21,8 @@ const navIcons: Record<string, ReactNode> = {
   referrals: <IconGift />,
   money: <IconWallet />,
   reports: <IconChart />,
-  automation: <IconMail />,
+  alerts: <IconAlert />,
+  automation: <IconSettings />,
   subscribers: <IconAt />,
 };
 
@@ -55,7 +56,9 @@ export function AdminSidebar({ email, pendingComments = 0, onNavigate }: { email
             <p className="px-3 pb-1.5 text-xs font-medium text-white/45">{group}</p>
             <ul className="space-y-0.5">
               {items.map((item) => {
-                const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+                // The most specific matching link wins (Automation settings sits inside the Alerts address).
+                const matches = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+                const active = matches(item.href) && !adminNav.some((o) => o.href.length > item.href.length && matches(o.href));
                 return (
                   <li key={item.id}>
                     <Link

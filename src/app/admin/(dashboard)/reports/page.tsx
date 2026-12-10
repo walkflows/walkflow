@@ -4,8 +4,7 @@ import { Card, Problem, Tabs } from "@/components/admin/crm/parts";
 import { adminCard } from "@/components/admin/styles";
 import { requireAdmin } from "@/lib/admin/auth";
 import { getReport, param } from "@/lib/crm/data";
-import { dueHref } from "@/lib/crm/due";
-import { money, plainDay, today } from "@/lib/crm/format";
+import { money, today } from "@/lib/crm/format";
 import type { Report } from "@/lib/crm/types";
 import { cx } from "@/lib/utils";
 
@@ -131,7 +130,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       </AdminPage>
     );
   }
-  const { sources, money: totals, months, referrals, overdue } = result.data;
+  const { sources, money: totals, months, referrals } = result.data;
 
   return (
     <AdminPage title="Reports" description={description}>
@@ -169,22 +168,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           </Card>
         </div>
         <div className="grid min-w-0 gap-5">
-          <Card title={`Overdue now (${overdue.length})`} className={overdue.length ? "border-l-4 border-l-red-600" : undefined}>
-            {overdue.length === 0 ? (
-              <p className="text-sm text-muted">Nothing is overdue.</p>
-            ) : (
-              <ul className="divide-y divide-border">
-                {overdue.map((i) => (
-                  <li key={i.key} className="py-3 first:pt-0 last:pb-0">
-                    <Link href={dueHref(i)} className="break-words text-sm font-semibold text-ink underline-offset-2 hover:underline">
-                      {i.title}
-                    </Link>
-                    <p className="break-words text-sm text-muted">{[i.detail, plainDay(i.due_on)].filter(Boolean).join(", ")}</p>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
+          {/* Step 11F: the overdue list was removed here; Today shows it, with Done and Remind me buttons. */}
           <Months months={months} />
         </div>
       </div>
