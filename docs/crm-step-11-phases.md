@@ -4,7 +4,7 @@ Owner-approved plan (10 Dec 2026). Built and released one step at a time, each a
 
 | Step | What | Status |
 |---|---|---|
-| A | Database: phases table, Phase 1 for every project, phase link on money and tasks | Built and tested on the PC. **Not run live.** |
+| A | Database: phases table, Phase 1 for every project, phase link on money and tasks | **Live** 10 Dec 2026 (PR #57; 0022 run: 2 projects, 2 with Phase 1, 0, 0, 0; outsider check 90/90) |
 | B | Project page with phase cards, + Add phase, totals, money inside the project | Not started |
 | C | Merge tool (preview, then one all-or-nothing merge; old project hidden, not deleted) | Not started |
 | D | Next step button + progress bar; "Convert to client" becomes a button (no longer automatic on Won) | Not started |

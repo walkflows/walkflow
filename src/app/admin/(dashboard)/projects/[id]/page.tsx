@@ -1,15 +1,35 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { addProjectFile, addProjectNote, addTask, archiveProject, deleteProject, removeFileLink, removeTask, saveStep, setReview, setTaskDone, updateProject } from "@/app/admin/(dashboard)/crm-actions";
+import {
+  addCost,
+  addPhase,
+  addProjectFile,
+  addProjectNote,
+  addTask,
+  archiveProject,
+  deletePhase,
+  deleteProject,
+  planPhase,
+  removeCost,
+  removeFileLink,
+  removeTask,
+  savePhase,
+  saveStep,
+  setPhase,
+  setReview,
+  setTaskDone,
+  updateProject,
+} from "@/app/admin/(dashboard)/crm-actions";
 import { AdminPage } from "@/components/admin/AdminPage";
 import { ActionButton, ActionForm, Checkbox, Field } from "@/components/admin/crm/ActionForm";
+import { AddPayment, currencyOptions, DocumentList, NewDocumentLinks, PaymentList } from "@/components/admin/crm/money";
 import { Badge, Card, MeetingList, Notes, Problem, Timeline } from "@/components/admin/crm/parts";
-import { adminBtn } from "@/components/admin/styles";
+import { adminBtn, adminCard } from "@/components/admin/styles";
 import { requireAdmin } from "@/lib/admin/auth";
 import { isUuid } from "@/lib/blog/validate";
-import { getLists, getProject } from "@/lib/crm/data";
-import { dateValue, day, plainDay, today } from "@/lib/crm/format";
-import type { Step } from "@/lib/crm/types";
+import { getLists, getProject, getProjectMoney, getProjectPhases } from "@/lib/crm/data";
+import { dateValue, day, money, plainDay, today } from "@/lib/crm/format";
+import type { DocumentRow, Payment, Phase, PhaseStatus, Stage, Step } from "@/lib/crm/types";
 import { cx } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -34,7 +54,7 @@ const reviewState = (p: { review_asked_on: string | null; review_result: string 
 
 const statusName = { active: "Active", on_hold: "On hold", completed: "Completed", cancelled: "Cancelled" };
 
-function StepRow({ projectId, step, next, now }: { projectId: string; step: Step; next: boolean; now: string }) {
+function StepRow({ projectId, step, next, now, number }: { projectId: string; step: Step; next: boolean; now: string; number: number }) {
   const done = step.done_at !== null;
   const late = !done && step.due_on !== null && step.due_on < now;
   const facts = [done ? `done ${day(step.done_at)}` : null, step.meeting_mode ? (step.meeting_mode === "chat" ? "chat update" : "call") : null, !done && step.due_on ? `${late ? "overdue" : "due"} ${plainDay(step.due_on)}` : null];
@@ -43,7 +63,7 @@ function StepRow({ projectId, step, next, now }: { projectId: string; step: Step
       <details className={cx("rounded-xl border bg-white", next ? "border-orange" : "border-border")}>
         <summary className="flex min-h-12 cursor-pointer items-center gap-3 px-3 py-2.5">
           <span aria-hidden="true" className={cx("grid h-6 w-6 flex-none place-items-center rounded-full text-xs font-bold", done ? "bg-green-700 text-white" : "border border-border text-muted")}>
-            {done ? "✓" : step.position}
+            {done ? "✓" : number}
           </span>
           <span className="min-w-0 flex-1">
             <span className="block break-words text-sm font-semibold text-ink">
@@ -66,12 +86,163 @@ function StepRow({ projectId, step, next, now }: { projectId: string; step: Step
   );
 }
 
+
+const phaseStatusName: Record<PhaseStatus, string> = {
+  planned: "Planned",
+  proposal: "Proposal sent",
+  approved: "Approved",
+  building: "Building",
+  review: "Client review",
+  delivered: "Delivered",
+  cancelled: "Cancelled",
+};
+const phaseTone = (s: PhaseStatus): Stage["outcome"] => (s === "delivered" ? "won" : s === "cancelled" ? "lost" : "open");
+/** An amount with its currency; a dash when nothing is set yet. */
+const show = (value: number, currency: string | null) => (currency ? money(Number(value), currency) : Number(value) === 0 ? "—" : String(value));
+const closed = (s: PhaseStatus) => s === "delivered" || s === "cancelled";
+
+const planLabel = (percent: number) =>
+  percent === 0 ? "Add the payment from the price (no deposit)" : percent === 100 ? "Add the full payment (100% upfront)" : `Add a ${percent}% deposit and the final payment`;
+
+function Checklist({ projectId, steps, now }: { projectId: string; steps: Step[]; now: string }) {
+  const next = steps.find((s) => !s.done_at)?.id;
+  return (
+    <ol className="space-y-2">
+      {steps.map((s, i) => (
+        <StepRow key={s.id} projectId={projectId} step={s} next={s.id === next} now={now} number={i + 1} />
+      ))}
+    </ol>
+  );
+}
+
+function Figures({ items }: { items: [string, string][] }) {
+  return (
+    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      {items.map(([label, value]) => (
+        <div key={label} className="min-w-0">
+          <dt className="text-xs text-muted">{label}</dt>
+          <dd className="mt-0.5 break-words text-sm font-semibold tabular-nums text-ink">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function PhaseFields({ phase, currencies, currency }: { phase?: Phase; currencies: string[]; currency: string | null }) {
+  return (
+    <>
+      <Field name="name" label={phase ? "Phase name" : "Phase name (optional)"} required={!!phase} maxLength={200} defaultValue={phase?.name} help={phase ? undefined : "Leave empty for “Phase 2”, “Phase 3” and so on."} />
+      <Field name="price_amount" label="Price (optional)" inputMode="decimal" maxLength={13} defaultValue={phase?.price_amount} />
+      <Field name="currency" label="Currency" defaultValue={phase?.currency ?? currency} options={[{ value: "", label: "Not set" }, ...currencyOptions(currencies).slice(1)]} help="All phases of a project use one currency." />
+      <Field name="deposit_percent" label="Deposit %" required inputMode="decimal" maxLength={3} defaultValue={phase?.deposit_percent ?? 50} help="0 = no deposit, 100 = all upfront." />
+      <Field name="starts_on" label="Start date (optional)" type="date" defaultValue={phase?.starts_on} />
+      <Field name="due_on" label="Deadline (optional)" type="date" defaultValue={phase?.due_on} />
+      <Field name="scope" label="Scope (what this phase covers)" rows={3} maxLength={5000} defaultValue={phase?.scope} wide />
+    </>
+  );
+}
+
+function PhaseCard(props: {
+  projectId: string;
+  phase: Phase;
+  steps: Step[];
+  payments: Payment[];
+  documents: DocumentRow[];
+  currencies: string[];
+  now: string;
+  newest: boolean;
+  open: boolean;
+}) {
+  const { projectId, phase, steps, payments, documents, currencies, now, newest, open } = props;
+  const planned = (phase.deposit_percent === 0 || payments.some((p) => p.kind === "deposit")) && (phase.deposit_percent === 100 || payments.some((p) => p.kind === "final"));
+  const late = !closed(phase.status) && phase.due_on !== null && phase.due_on < now;
+  const summaryFacts = [
+    phase.price_amount !== null ? money(phase.price_amount, phase.currency) : "no price yet",
+    phase.due_on ? `${late ? "overdue since" : "due"} ${plainDay(phase.due_on)}` : null,
+    Number(phase.due) > 0 ? `${money(phase.due, phase.currency)} still due` : Number(phase.paid) > 0 ? "paid" : null,
+  ].filter(Boolean);
+  return (
+    <li>
+      <details open={open} className={cx("rounded-2xl border bg-white", open && !closed(phase.status) ? "border-orange" : "border-border")}>
+        <summary className="flex min-h-14 cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
+          <span className="min-w-0 flex-1">
+            <span className="block break-words font-semibold text-ink">
+              {phase.name}
+              {phase.name !== `Phase ${phase.number}` && <span className="font-normal text-muted"> · Phase {phase.number}</span>}
+            </span>
+            <span className={cx("block break-words text-xs", late ? "font-semibold text-red-700" : "text-muted")}>{summaryFacts.join(" · ")}</span>
+          </span>
+          <Badge tone={phaseTone(phase.status)}>{phaseStatusName[phase.status]}</Badge>
+        </summary>
+        <div className="grid gap-5 border-t border-border p-4">
+          {phase.scope && <p className="whitespace-pre-line break-words text-sm text-ink">{phase.scope}</p>}
+          <Figures
+            items={[
+              ["Price", phase.price_amount !== null ? money(phase.price_amount, phase.currency) : "Not set"],
+              ["Paid", show(phase.paid, phase.currency)],
+              ["Still due", show(phase.due, phase.currency)],
+              ["Deposit", phase.deposit_percent === 0 ? "None" : phase.deposit_percent === 100 ? "All upfront" : `${phase.deposit_percent}%`],
+            ]}
+          />
+
+          <section aria-label={`${phase.name} checklist`}>
+            <h3 className="mb-2 text-sm font-semibold text-ink">Steps</h3>
+            <Checklist projectId={projectId} steps={steps} now={now} />
+          </section>
+
+          <section aria-label={`${phase.name} payments`}>
+            <h3 className="mb-2 text-sm font-semibold text-ink">Payments</h3>
+            <PaymentList payments={payments} today={now} currencies={currencies} empty="No payments listed for this phase yet." />
+            {!planned && phase.price_amount !== null && Number(phase.price_amount) > 0 && (
+              <div className="mt-3">
+                <ActionButton action={planPhase.bind(null, phase.id)} label={planLabel(phase.deposit_percent)} className={adminBtn.primary} />
+                <p className="mt-2 text-xs text-muted">The deposit is due in 7 days, the rest on this phase’s deadline. You can change both afterwards.</p>
+              </div>
+            )}
+            <AddPayment to={{ phaseId: phase.id }} currencies={currencies} currency={phase.currency} />
+          </section>
+
+          <section aria-label={`${phase.name} proposals, contracts and invoices`}>
+            <h3 className="mb-2 text-sm font-semibold text-ink">Proposals, contracts and invoices</h3>
+            <DocumentList documents={documents} empty="None for this phase yet." />
+            <div className="mt-3">
+              <NewDocumentLinks query={`project=${projectId}&phase=${phase.id}`} />
+            </div>
+          </section>
+
+          <details className="rounded-xl border border-border">
+            <summary className="min-h-12 cursor-pointer px-3 py-3 text-sm font-semibold text-ink">Change this phase</summary>
+            <div className="border-t border-border p-3">
+              <ActionForm key={JSON.stringify(phase)} action={savePhase.bind(null, phase.id)} submitLabel="Save phase" tone="dark" className="grid gap-3 sm:grid-cols-2">
+                <PhaseFields phase={phase} currencies={currencies} currency={phase.currency} />
+              </ActionForm>
+              <div className="mt-4 flex flex-wrap gap-3 border-t border-border pt-4">
+                {closed(phase.status) ? (
+                  <ActionButton action={setPhase.bind(null, phase.id, "reopen")} label="Reopen phase" />
+                ) : (
+                  <>
+                    <ActionButton action={setPhase.bind(null, phase.id, "delivered")} label="Mark delivered" className={adminBtn.primary} confirm={`Mark ${phase.name} as delivered?`} />
+                    <ActionButton action={setPhase.bind(null, phase.id, "cancelled")} label="Cancel phase" confirm={`Cancel ${phase.name}? Its price leaves the project total. You can reopen it.`} />
+                  </>
+                )}
+                {newest && phase.number > 1 && (
+                  <ActionButton action={deletePhase.bind(null, phase.id)} label="Remove phase" className={adminBtn.danger} confirm={`Remove ${phase.name}? Only possible while nothing is recorded in it.`} />
+                )}
+              </div>
+            </div>
+          </details>
+        </div>
+      </details>
+    </li>
+  );
+}
+
 export default async function ProjectPage({ params }: { params: Promise<{ id: string }> }) {
   const admin = await requireAdmin();
   const { id } = await params;
   if (!isUuid(id)) notFound();
-  const [lists, result] = await Promise.all([getLists(admin), getProject(admin, id)]);
-  const problem = result.problem ?? lists.problem;
+  const [lists, result, phaseResult, moneyResult] = await Promise.all([getLists(admin), getProject(admin, id), getProjectPhases(admin, id), getProjectMoney(admin, id)]);
+  const problem = result.problem ?? lists.problem ?? phaseResult.problem ?? moneyResult.problem;
   if (problem || !lists.data) {
     return (
       <AdminPage title="Project">
@@ -79,23 +250,36 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
       </AdminPage>
     );
   }
-  if (!result.data) notFound();
+  if (!result.data || !phaseResult.data || !moneyResult.data) notFound();
   const { project, client, steps, tasks, files, meetings, notes, activities } = result.data;
+  const { phases, totals } = phaseResult.data;
+  const { payments, documents, costs, summary } = moneyResult.data;
+  const { currencies } = lists.data;
   const now = today();
-  const nextStep = steps.find((s) => !s.done_at)?.id;
+  const jobSteps = steps.filter((s) => !s.phase_id);
+  const currency = totals.currency ?? project.currency;
+  const current = phases.find((f) => !closed(f.status)) ?? phases[phases.length - 1];
+  const loose = { payments: payments.filter((p) => !p.phase_id), documents: documents.filter((d) => !d.phase_id) };
+  const leftOver = summary.find((s) => s.currency === currency);
+  const done = steps.filter((s) => s.done_at).length;
 
   return (
     <AdminPage
       title={project.name}
-      description={[client.name, `${steps.filter((s) => s.done_at).length} of ${steps.length} steps done`, project.care_ends_on ? `care period ends ${plainDay(project.care_ends_on)}` : null].filter(Boolean).join(" · ")}
+      description={[
+        client.name,
+        phases.length === 1 ? "1 phase" : `${phases.length} phases`,
+        current && !closed(current.status) ? `${current.name}: ${phaseStatusName[current.status].toLowerCase()}` : "all phases closed",
+        `${done} of ${steps.length} steps done`,
+        project.care_ends_on ? `care period ends ${plainDay(project.care_ends_on)}` : null,
+      ]
+        .filter(Boolean)
+        .join(" · ")}
       actions={
         <>
           <Badge tone={project.status === "completed" ? "won" : project.status === "cancelled" ? "lost" : "open"}>{statusName[project.status]}</Badge>
           <Link href="/admin/projects" className={adminBtn.outline}>
             All projects
-          </Link>
-          <Link href={`/admin/money/project/${project.id}`} className={adminBtn.primary}>
-            Money
           </Link>
           <Link href={`/admin/clients/${client.id}`} className={adminBtn.dark}>
             Client profile
@@ -104,15 +288,74 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
       }
     >
       {project.archived_at && <p className="mb-5 rounded-xl border border-border bg-white px-4 py-3 text-sm font-medium text-ink">This project is archived and hidden from the lists.</p>}
+
+      <section id="money" aria-label="Project money" className={cx(adminCard, "mb-5 scroll-mt-24 p-5")}>
+        <dl className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {(
+            [
+              ["Total value", totals.value, "All phases that are not cancelled"],
+              ["Paid", totals.paid, "Recorded as received"],
+              ["Still due", totals.due, "Price not yet received, plus any extra payments listed"],
+            ] as const
+          ).map(([label, value, help]) => (
+            <div key={label} className="min-w-0">
+              <dt className="text-xs font-semibold text-muted">{label}</dt>
+              <dd className="mt-1 break-words text-xl font-semibold tabular-nums text-ink">{currency ? show(value, currency) : "No price yet"}</dd>
+              <dd className="text-xs text-muted">{help}</dd>
+            </div>
+          ))}
+        </dl>
+        {leftOver && (Number(leftOver.fees) > 0 || Number(leftOver.costs) > 0) && (
+          <p className="mt-4 border-t border-border pt-3 text-sm text-muted">
+            Fees {money(leftOver.fees, leftOver.currency)} · your costs {money(leftOver.costs, leftOver.currency)} · left after fees and costs{" "}
+            <span className="font-semibold text-ink">{money(leftOver.left_over, leftOver.currency)}</span>
+          </p>
+        )}
+      </section>
+
       <div className="grid items-start gap-5 xl:grid-cols-2">
         <div className="grid min-w-0 gap-5">
-          <Card title="Journey checklist">
-            <p className="mb-3 text-sm text-muted">Open a step to tick it off or add a note.</p>
-            <ol className="space-y-2">
-              {steps.map((s) => (
-                <StepRow key={s.id} projectId={project.id} step={s} next={s.id === nextStep} now={now} />
+          <Card title="Phases">
+            <p className="mb-3 text-sm text-muted">Each phase has its own scope, price, approval, payments and invoices. Add a phase whenever the client approves more work.</p>
+            <ol className="space-y-3">
+              {phases.map((f, i) => (
+                <PhaseCard
+                  key={f.id}
+                  projectId={project.id}
+                  phase={f}
+                  steps={steps.filter((s) => s.phase_id === f.id)}
+                  payments={payments.filter((p) => p.phase_id === f.id)}
+                  documents={documents.filter((d) => d.phase_id === f.id)}
+                  currencies={currencies}
+                  now={now}
+                  newest={i === phases.length - 1}
+                  open={f.id === current?.id}
+                />
               ))}
             </ol>
+            <details className="mt-4 rounded-2xl border border-dashed border-border">
+              <summary className="min-h-12 cursor-pointer px-4 py-3 text-sm font-semibold text-ink">+ Add phase {phases.length + 1}</summary>
+              <div className="border-t border-border p-4">
+                <ActionForm action={addPhase.bind(null, project.id)} submitLabel={`Add phase ${phases.length + 1}`} resetOnSuccess className="grid gap-3 sm:grid-cols-2">
+                  <PhaseFields currencies={currencies} currency={currency} />
+                </ActionForm>
+              </div>
+            </details>
+          </Card>
+
+          {(loose.payments.length > 0 || loose.documents.length > 0) && (
+            <Card title="Not in a phase">
+              <p className="mb-3 text-sm text-muted">These money records belong to the project but to no phase.</p>
+              <PaymentList payments={loose.payments} today={now} currencies={currencies} empty="No payments." />
+              <div className="mt-3">
+                <DocumentList documents={loose.documents} empty="No documents." />
+              </div>
+            </Card>
+          )}
+
+          <Card title="Once per job">
+            <p className="mb-3 text-sm text-muted">Steps done once for the whole job, whatever the number of phases. Open a step to tick it off or add a note.</p>
+            <Checklist projectId={project.id} steps={jobSteps} now={now} />
           </Card>
 
           <Card title="Review">
@@ -175,13 +418,14 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
               <Field name="name" label="Project name" required maxLength={200} defaultValue={project.name} />
               <Field name="status" label="Status" defaultValue={project.status} options={Object.entries(statusName).map(([value, label]) => ({ value, label }))} />
               <Field name="service" label="Service" defaultValue={project.service} maxLength={80} />
-              <Field name="price_amount" label="Price" inputMode="decimal" defaultValue={project.price_amount} maxLength={13} />
-              <Field name="currency" label="Currency" defaultValue={project.currency} options={[{ value: "", label: "Not set" }, ...lists.data.currencies.map((c) => ({ value: c, label: c }))]} />
               <Field name="starts_on" label="Start date" type="date" defaultValue={project.starts_on} />
-              <Field name="due_on" label="Deadline" type="date" defaultValue={project.due_on} />
               <Field name="handover_on" label="Handover date" type="date" defaultValue={project.handover_on} />
               <Field name="care_period" label="Care period" defaultValue={project.care_period} help="Counted from the handover date." options={[{ value: "", label: "Not set" }, { value: "1_week", label: "1 week" }, { value: "2_weeks", label: "2 weeks" }, { value: "1_month", label: "1 month" }]} />
             </ActionForm>
+            <p className="mt-3 text-xs text-muted">
+              Price and deadline come from the phases: the project price is their total ({project.price_amount !== null ? money(project.price_amount, project.currency) : "not set"}), the deadline is the latest phase deadline (
+              {project.due_on ? plainDay(project.due_on) : "not set"}).
+            </p>
             <div className="mt-5 flex flex-wrap gap-3 border-t border-border pt-4">
               <ActionButton action={archiveProject.bind(null, project.id, !project.archived_at)} label={project.archived_at ? "Restore project" : "Archive project"} confirm={project.archived_at ? undefined : "Hide this project? You can restore it."} />
               <ActionButton
@@ -191,6 +435,28 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
                 className={adminBtn.danger}
               />
             </div>
+          </Card>
+
+          <Card title="Your costs">
+            {costs.length > 0 && (
+              <ul className="mb-4 divide-y divide-border">
+                {costs.map((k) => (
+                  <li key={k.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0">
+                    <span className="min-w-0">
+                      <span className="block break-words text-sm font-semibold text-ink">{k.description}</span>
+                      <span className="block text-sm text-muted">{[money(k.amount, k.currency), plainDay(k.spent_on)].filter(Boolean).join(", ")}</span>
+                    </span>
+                    <ActionButton action={removeCost.bind(null, project.id, k.id)} label="Remove" ariaLabel={`Remove cost ${k.description}`} confirm="Remove this cost?" />
+                  </li>
+                ))}
+              </ul>
+            )}
+            <ActionForm action={addCost.bind(null, project.id)} submitLabel="Add cost" tone="dark" resetOnSuccess className="grid gap-3 sm:grid-cols-2">
+              <Field name="description" label="What it was" required maxLength={300} wide />
+              <Field name="amount" label="Amount" required inputMode="decimal" maxLength={13} />
+              <Field name="currency" label="Currency" required defaultValue={currency} options={currencyOptions(currencies)} />
+              <Field name="spent_on" label="Date (optional)" type="date" />
+            </ActionForm>
           </Card>
 
           <Card title="Files">

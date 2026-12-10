@@ -72,7 +72,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
   const { document: d, client, project, payments, versions } = detail;
   const draft = d.status === "draft";
   const name = kindName[d.kind].toLowerCase();
-  const back = project ? `/admin/money/project/${project.id}` : `/admin/money/client/${client.id}`;
+  const back = project ? `/admin/projects/${project.id}#money` : `/admin/money/client/${client.id}`;
 
   return (
     <AdminPage

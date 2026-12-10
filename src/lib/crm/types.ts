@@ -101,7 +101,7 @@ export type Project = {
   review_on: string | null;
   review_link: string | null;
 };
-export type Step = { id: string; step_key: string; position: number; title: string; meeting_mode: "call" | "chat" | null; note: string | null; due_on: string | null; done_at: string | null };
+export type Step = { id: string; phase_id: string | null; step_key: string; position: number; title: string; meeting_mode: "call" | "chat" | null; note: string | null; due_on: string | null; done_at: string | null };
 export type Task = { id: string; title: string; due_at: string | null; done_at: string | null };
 export type Meeting = { id: string; client_id: string | null; client_name?: string | null; lead_id: string | null; kind: string; status: "scheduled" | "rescheduled" | "cancelled" | "completed"; starts_at: string | null; ends_at: string | null; meet_link: string | null };
 export type ProjectDetail = { project: Project; client: Client; steps: Step[]; tasks: Task[]; files: FileLink[]; meetings: Meeting[]; notes: Note[]; activities: Activity[] };
@@ -114,11 +114,12 @@ export type TodayView = { today: string; items: DueItem[]; telegram_on: boolean;
 /** Step 6 (supabase/migrations/0016_crm_money.sql). Records only: nothing here moves money. */
 export type DocumentKind = "proposal" | "contract" | "invoice";
 export type DocumentStatus = "draft" | "sent" | "accepted" | "declined" | "signed" | "paid" | "void";
-export type DocumentRow = { id: string; kind: DocumentKind; number: string; version: number; status: DocumentStatus; title: string; currency: string; total: number; client_id: string; client_name: string; due_on: string | null; created_at: string };
+export type DocumentRow = { id: string; project_id?: string | null; phase_id?: string | null; kind: DocumentKind; number: string; version: number; status: DocumentStatus; title: string; currency: string; total: number; client_id: string; client_name: string; due_on: string | null; created_at: string };
 export type Payment = {
   id: string;
   client_id: string;
   project_id: string | null;
+  phase_id?: string | null;
   document_id: string | null;
   kind: "deposit" | "final" | "extra" | "other";
   amount: number;
@@ -256,3 +257,28 @@ export type SubscriberView = {
 };
 export type LeadSubscription = { asked: boolean | null; status: SubscriberStatus | null; since: string | null; synced: boolean };
 export type BrevoSeen = { seen: string | null; synced: string | null };
+
+/** Step 11 (supabase/migrations/0022_crm_phases.sql, 0023_crm_phase_pages.sql). One job = one project with phases. */
+export type PhaseStatus = "planned" | "proposal" | "approved" | "building" | "review" | "delivered" | "cancelled";
+export type Phase = {
+  id: string;
+  project_id: string;
+  number: number;
+  name: string;
+  scope: string | null;
+  status: PhaseStatus;
+  price_amount: number | null;
+  currency: string | null;
+  deposit_percent: number;
+  starts_on: string | null;
+  due_on: string | null;
+  approved_on: string | null;
+  delivered_on: string | null;
+  /** Received in this phase, and what is still owed for it (price minus received, or more if extra payments are listed). */
+  paid: number;
+  due: number;
+};
+export type ProjectPhases = {
+  phases: Phase[];
+  totals: { currency: string | null; value: number; paid: number; due: number; unlinked_paid: number };
+};
