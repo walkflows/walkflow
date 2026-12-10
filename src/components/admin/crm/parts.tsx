@@ -7,9 +7,9 @@ import { day, dayAndTime } from "@/lib/crm/format";
 import type { Activity, Meeting, Note, Stage } from "@/lib/crm/types";
 import { cx } from "@/lib/utils";
 
-export function Card({ title, aside, children, className }: { title?: string; aside?: ReactNode; children: ReactNode; className?: string }) {
+export function Card({ title, aside, children, className, id }: { title?: string; aside?: ReactNode; children: ReactNode; className?: string; id?: string }) {
   return (
-    <section className={cx(adminCard, "min-w-0 p-5", className)}>
+    <section id={id} className={cx(adminCard, "min-w-0 scroll-mt-24 p-5", className)}>
       {(title || aside) && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           {title && <h2 className="text-base font-bold text-ink">{title}</h2>}

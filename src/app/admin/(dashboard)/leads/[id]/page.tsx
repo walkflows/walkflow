@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { deleteLead, flagLead, updateLead } from "@/app/admin/(dashboard)/crm-actions";
+import { convertClient, deleteLead, flagLead, updateLead } from "@/app/admin/(dashboard)/crm-actions";
 import { AdminPage } from "@/components/admin/AdminPage";
 import { ActionButton, ActionForm, Field } from "@/components/admin/crm/ActionForm";
 import { LeadEmailsCard } from "@/components/admin/crm/emails";
@@ -65,6 +65,12 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
       }
     >
       {lead.archived_at && <p className="mb-5 rounded-xl border border-border bg-white px-4 py-3 text-sm font-medium text-ink">This lead is archived. It is hidden from the lists until you restore it.</p>}
+      {stage?.outcome === "won" && client.status !== "client" && (
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-orange bg-orange/10 px-4 py-3">
+          <p className="text-sm font-medium text-ink">This lead is won, but {client.name} is {client.status === "past" ? "marked as a past client" : "still a prospect"}. Convert them when the work is agreed.</p>
+          <ActionButton action={convertClient.bind(null, client.id)} label={client.status === "past" ? "Mark as client again" : "Convert to client"} className={adminBtn.dark} />
+        </div>
+      )}
       {lead.needs_review && (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-orange bg-orange/10 px-4 py-3">
           <p className="text-sm font-medium text-ink">Please check this lead: its email address was already on file, so it was added to the existing contact.</p>

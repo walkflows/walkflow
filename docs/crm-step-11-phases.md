@@ -6,8 +6,8 @@ Owner-approved plan (10 Dec 2026). Built and released one step at a time, each a
 |---|---|---|
 | A | Database: phases table, Phase 1 for every project, phase link on money and tasks | **Live** 10 Dec 2026 (PR #57; 0022 run: 2 projects, 2 with Phase 1, 0, 0, 0; outsider check 90/90) |
 | B | Project page with phase cards, + Add phase, totals, money inside the project | **Live** 10 Dec 2026 (PR #58; 0023 run: 0, 2, 2, 0, 0; outsider check 99/99) |
-| C | Merge tool (preview, then one all-or-nothing merge; old project hidden, not deleted) | Built and tested on the PC. **Not released, 0024 not run live.** |
-| D | Next step button + progress bar; "Convert to client" becomes a button (no longer automatic on Won) | Not started |
+| C | Merge tool (preview, then one all-or-nothing merge; old project hidden, not deleted) | **Live** 10 Dec 2026 (PR #59; 0024 live, outsider check 103/103; owner merged the two projects and checked them) |
+| D | Next step button + progress bar; "Convert to client" becomes a button (no longer automatic on Won) | Built and tested on the PC. **Not released, 0025 not run live.** |
 | E | Add client from off-site (lead + client + project + Phase 1 in one form); Today "Your next actions" | Not started |
 | F | Tidy-ups: menu groups, prospects tab, referral from lead, add meeting by hand, remove duplicates | Not started |
 | Later | Care plan record, search | Approved, after F |
@@ -124,3 +124,29 @@ type check, lint and a clean-copy production build.
 2. Release the website (merge the pull request); `node scripts/check-crm-outsider.mjs` → **All 103 outsider checks passed.**
 3. Open the project to KEEP > "Merge another project into this one" > choose the other > Preview > check > Merge.
 4. Check the kept project: Phase 1 and Phase 2, totals, payments and invoices in the right phase.
+
+## Step D: next step, progress, Convert to client
+
+Database file: `supabase/migrations/0025_crm_next_step.sql`. No table or data changes; it only replaces and adds functions.
+
+- Project page: a **Next step** card at the top shows the next open step (phase by phase), what to do, a
+  "Mark … done" button (`crm_step_tick`: today's date, due date and note kept, same timeline line and handover date as
+  ticking it by hand) and, where useful, a link (New proposal / New contract / open the phase / Review card).
+  A chat step still needs its note first. A progress bar shows steps done; each phase card has its own.
+- Cancelled phases no longer count in the progress or the projects list; the next step skips delivered and cancelled phases.
+  The projects list's next step now names its phase.
+- **Convert to client is a button only.** Moving a lead to Won, or creating a project, no longer changes the client's status.
+  The button (`crm_client_convert`, written to the timeline) appears on the client profile, on a won lead whose client is
+  still a prospect, and on a project whose client is still a prospect. A past client gets "Mark as client again".
+  Existing clients stay clients; the status field on the client profile still works too.
+
+Tested: 31 checks on a throwaway database built from 0009 to 0025 (no automatic conversion on Won or on a new project,
+the button, ticking, chat note rule, handover date, list counts, phase skipping, run twice, strangers and non-owners refused),
+plus the step A (31), B (63) and C (39) checks with 0025 loaded, CRM form checks, type check, lint and a clean-copy build.
+
+## Step D: live steps (owner) — in this order
+
+1. Supabase > SQL Editor: paste all of `0025_crm_next_step.sql`, Run.
+   Expected: `automatic_conversions` 0, `new_buttons` 2, `open_to_public` 0.
+2. Release the website (merge the pull request); `node scripts/check-crm-outsider.mjs` → **All 105 outsider checks passed.**
+3. Open a project: check the Next step card and the progress bars.
