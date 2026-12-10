@@ -81,7 +81,7 @@ export function ActionForm({
   );
 }
 
-const control = "mt-1.5 w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-base text-ink focus:border-orange focus:outline-none focus:ring-2 focus:ring-orange/30 aria-[invalid=true]:border-red-600";
+export const control = "mt-1.5 w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-base text-ink focus:border-orange focus:outline-none focus:ring-2 focus:ring-orange/30 aria-[invalid=true]:border-red-600";
 
 type FieldProps = {
   name: string;

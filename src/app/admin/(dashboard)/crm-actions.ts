@@ -14,6 +14,7 @@ import {
   checkFileLink,
   checkLeadUpdate,
   checkLine,
+  checkMerge,
   checkNewDocument,
   checkNewLead,
   checkNewProject,
@@ -334,4 +335,14 @@ export async function planPhase(phaseId: string): Promise<CrmResult> {
 
 export async function addPhasePayment(phaseId: string, form: FormData): Promise<CrmResult> {
   return save([phaseId], checkPayment(fields(form)), ({ db }, clean) => db.rpc("crm_phase_payment_add", { p_phase: phaseId, p: clean }));
+}
+
+/** Step 11C: merge `otherId` into `keepId`. One all-or-nothing database step; the other project is archived, never deleted. */
+export async function mergeProject(keepId: string, otherId: string, form: FormData): Promise<CrmResult> {
+  return save(
+    [keepId, otherId],
+    checkMerge(fields(form)),
+    ({ db }, clean) => db.rpc("crm_project_merge", { p_keep: keepId, p_other: otherId, p_name: clean.name }),
+    () => `/admin/projects/${keepId}`,
+  );
 }

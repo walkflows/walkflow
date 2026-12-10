@@ -1,5 +1,5 @@
 import type { AdminContext } from "@/lib/admin/auth";
-import type { BrevoSeen, LeadSubscription, ProjectPhases, SubscriberView } from "@/lib/crm/types";
+import type { BrevoSeen, LeadSubscription, MergePreview, ProjectPhases, SubscriberView } from "@/lib/crm/types";
 import type { ClientDetail, ClientMoney, DocumentDetail, MoneyView, ProjectMoney, ClientRow, ClientWork, LeadCounts, LeadDetail, LeadRow, Lists, Meeting, ProjectDetail, ProjectRow, TodayView, LeadReferral, ReferralView, Report, AutomationView, LeadEmails } from "./types";
 
 /**
@@ -69,3 +69,6 @@ export const getBrevoSeen = (admin: AdminContext) => read<BrevoSeen>(admin, "crm
 
 /** Step 11: a project's phases with value, paid and due. */
 export const getProjectPhases = (admin: AdminContext, id: string) => read<ProjectPhases | null>(admin, "crm_project_phases", { p_project: id });
+
+/** Step 11C: what merging `other` into `keep` would move. Changes nothing. */
+export const getMergePreview = (admin: AdminContext, keep: string, other: string) => read<MergePreview | null>(admin, "crm_project_merge_preview", { p_keep: keep, p_other: other });

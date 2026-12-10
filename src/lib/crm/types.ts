@@ -100,6 +100,9 @@ export type Project = {
   review_result: "received" | "declined" | null;
   review_on: string | null;
   review_link: string | null;
+  /** Step 11C (0024_crm_project_merge.sql): set when this project was merged into another one. */
+  merged_into?: string | null;
+  merged_at?: string | null;
 };
 export type Step = { id: string; phase_id: string | null; step_key: string; position: number; title: string; meeting_mode: "call" | "chat" | null; note: string | null; due_on: string | null; done_at: string | null };
 export type Task = { id: string; title: string; due_at: string | null; done_at: string | null };
@@ -281,4 +284,11 @@ export type Phase = {
 export type ProjectPhases = {
   phases: Phase[];
   totals: { currency: string | null; value: number; paid: number; due: number; unlinked_paid: number };
+};
+export type MergePreview = {
+  problem: string | null;
+  keep: { id: string; name: string; phases: number };
+  other: { id: string; name: string; status: ProjectStatus; price_amount: number | null; currency: string | null } | null;
+  phases: { name: string; becomes: string; status: PhaseStatus; price_amount: number | null; currency: string | null }[];
+  counts: Record<"documents" | "payments" | "costs" | "ticked_steps" | "tasks" | "files" | "notes" | "timeline" | "meetings" | "reminders", number> & { paid: number };
 };
