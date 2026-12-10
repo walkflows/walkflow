@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { AdminPage } from "@/components/admin/AdminPage";
 import { Empty, Problem, Tabs } from "@/components/admin/crm/parts";
-import { adminCard } from "@/components/admin/styles";
+import { adminBtn, adminCard } from "@/components/admin/styles";
 import { requireAdmin } from "@/lib/admin/auth";
 import { listProjects, param } from "@/lib/crm/data";
 import { plainDay, today } from "@/lib/crm/format";
@@ -24,7 +24,15 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
   const now = today();
 
   return (
-    <AdminPage title="Projects" description="Each project's next step and next deadline. Start one from a lead or a client.">
+    <AdminPage
+      title="Projects"
+      description="Each project's next step and next deadline. Start one from a lead or a client."
+      actions={
+        <Link href="/admin/quick-add" className={adminBtn.primary}>
+          Add client from off-site
+        </Link>
+      }
+    >
       {!result.data ? (
         <Problem problem={result.problem} />
       ) : (

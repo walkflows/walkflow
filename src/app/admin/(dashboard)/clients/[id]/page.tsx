@@ -56,6 +56,9 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
           <Link href={`/admin/money/client/${client.id}`} className={adminBtn.dark}>
             Money
           </Link>
+          <Link href={`/admin/quick-add?client=${client.id}`} className={adminBtn.outline}>
+            New project (agreed off-site)
+          </Link>
           <Link href={`/admin/leads/new?client=${client.id}`} className={adminBtn.primary}>
             Add lead
           </Link>

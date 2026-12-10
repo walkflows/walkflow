@@ -1,7 +1,7 @@
 // Focused checks for the CRM form rules. Run: node scripts/test-crm.mjs (starts nothing, sends nothing).
 import { toCsv } from "../src/lib/crm/csv.ts";
 import { freeCheckHookUrl } from "../src/lib/free-check-crm.ts";
-import { check as run, checkAutomation, checkActivity, checkContact, checkCredit, checkDocument, checkLine, checkNewDocument, checkPaid, checkPayment, checkReferral, checkReview, checkWelcome, checkFileLink, checkLeadUpdate, checkNewLead, checkNewProject, checkPhase, checkMerge, checkNote, checkProject, checkStep, checkTask } from "../src/lib/crm/validate.ts";
+import { check as run, checkAutomation, checkActivity, checkContact, checkCredit, checkDocument, checkLine, checkNewDocument, checkPaid, checkPayment, checkReferral, checkReview, checkWelcome, checkFileLink, checkLeadUpdate, checkNewLead, checkNewProject, checkPhase, checkMerge, checkQuickAdd, checkNote, checkProject, checkStep, checkTask } from "../src/lib/crm/validate.ts";
 
 let failed = 0;
 const check = (name, ok, detail) => {
@@ -43,6 +43,13 @@ check("phase deposit 0 and 100 allowed", checkPhase({ name: "x", deposit_percent
 check("phase deposit over 100 or a fraction refused", !checkPhase({ name: "x", deposit_percent: "101" }).ok && !checkPhase({ name: "x", deposit_percent: "50.5" }).ok);
 check("new phase may leave the name empty (it becomes Phase N)", checkPhase({ deposit_percent: "50" }, true).ok);
 check("merge needs the confirmation box", !checkMerge({ name: "x" }).ok && checkMerge({ confirm: "true" }).ok);
+const qa = { source_key: "referral", name: "Ada", status: "prospect", project_name: "Site", deposit_percent: "50" };
+check("quick add: minimal form passes", checkQuickAdd(qa, false).ok);
+check("quick add: needs a name and a project name", !checkQuickAdd({ ...qa, name: "" }, false).ok && !checkQuickAdd({ ...qa, project_name: "" }, false).ok);
+check("quick add: from a client profile no name is needed", checkQuickAdd({ ...qa, name: "" }, true).ok);
+check("quick add: status only prospect or client", !checkQuickAdd({ ...qa, status: "past" }, false).ok);
+check("quick add: price needs a currency, deadline not before start", !checkQuickAdd({ ...qa, price_amount: "5" }, false).ok && !checkQuickAdd({ ...qa, starts_on: "2027-02-02", due_on: "2027-02-01" }, false).ok);
+check("quick add: unknown fields are dropped", !("admin" in (checkQuickAdd({ ...qa, admin: "x" }, false).clean ?? {})));
 check("project details no longer take price or deadline", (() => { const r = checkProject({ name: "x", status: "active", price_amount: "5", due_on: "2027-01-01" }); return r.ok && !("price_amount" in r.clean) && !("due_on" in r.clean); })());
 check("unknown care period refused", !checkProject({ name: "x", status: "active", care_period: "1_year" }).ok);
 r = checkStep({ done: "true", meeting_mode: "chat" }, true);
