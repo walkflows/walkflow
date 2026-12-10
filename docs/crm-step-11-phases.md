@@ -8,8 +8,8 @@ Owner-approved plan (10 Dec 2026). Built and released one step at a time, each a
 | B | Project page with phase cards, + Add phase, totals, money inside the project | **Live** 10 Dec 2026 (PR #58; 0023 run: 0, 2, 2, 0, 0; outsider check 99/99) |
 | C | Merge tool (preview, then one all-or-nothing merge; old project hidden, not deleted) | **Live** 10 Dec 2026 (PR #59; 0024 live, outsider check 103/103; owner merged the two projects and checked them) |
 | D | Next step button + progress bar; "Convert to client" becomes a button (no longer automatic on Won) | **Live** 10 Dec 2026 (PR #60; 0025 live, outsider check 105/105; owner checked the screens) |
-| E | Add client from off-site (lead + client + project + Phase 1 in one form); Today "Your next actions" | Built and tested on the PC. **Not released, 0026 not run live.** |
-| F | Tidy-ups: menu groups, prospects tab, referral from lead, add meeting by hand, remove duplicates | Not started |
+| E | Add client from off-site (lead + client + project + Phase 1 in one form); Today "Your next actions" | **Live** 10 Dec 2026 (PR #61; 0026 live, outsider check 106/106; server release retried after a flaky test; owner checked) |
+| F | Tidy-ups: menu groups, prospects tab, referral from lead, add meeting by hand, remove duplicates | Built and tested on the PC. **Not released, 0027 not run live.** |
 | Later | Care plan record, search | Approved, after F |
 
 Owner decisions: deposit 50% / 50% by default, editable per phase from 0% (no deposit) to 100% (all upfront).
@@ -173,3 +173,31 @@ non-owners refused), CRM form checks, lint, and a type check plus production bui
 1. Supabase > SQL Editor: paste all of `0026_crm_quick_add.sql`, Run. Expected: `quick_add` 1, `open_to_public` 0.
 2. Release the website (merge the pull request); `node scripts/check-crm-outsider.mjs` → **All 106 outsider checks passed.**
 3. Today: check "Your next actions" and the "Add client from off-site" button.
+
+## Step F: tidy-ups
+
+Database file: `supabase/migrations/0027_crm_meeting_add.sql`. No table or data changes; it only adds `crm_meeting_add`.
+
+Checked against the screens first. **Already worked, not rebuilt:** recording who referred a lead (the Referral card on
+the lead page); a Prospects tab on Clients; the old separate project money page already just opens the project.
+
+Changed:
+- **Menu groups:** Work (Today, Leads, Pipeline, Meetings, Clients, Projects, Alerts) / Money (Money, Referrals,
+  Reports) / Marketing (Subscribers) / Website (Blog, Comments) / Settings (Automation).
+- **Automation split:** Alerts (`/admin/automation`: Needs you, arrivals not saved, is everything running, waiting and
+  recently sent emails) and Settings > Automation (`/admin/automation/settings`: switches, settings, what is sent, CSV).
+- **Clients** opens on real clients; Prospects, Past, All and Archived are tabs.
+- **Repeats removed:** "Ask for a review" is no longer repeated in the once-per-job checklist; the Review card has an
+  "I have sent the request" button (same step underneath, so progress and the Next step still count it). Today no longer
+  shows the leads-by-stage strip (Pipeline does). Reports no longer lists "Overdue now" (Today does).
+- **Add a meeting by hand** on a lead, a client and a project: kind, call or chat, date and time (Lagos), length, link,
+  note. A future meeting shows on Today the day before; a past one is saved as done. Saved twice = kept once.
+
+Tested: 18 checks on a throwaway database built from 0009 to 0027, CRM form checks (4 new), and the server's own
+release checks on a clean copy (full lint, type check, the 5 test files, production build).
+
+## Step F: live steps (owner) — in this order
+
+1. Supabase > SQL Editor: paste all of `0027_crm_meeting_add.sql`, Run. Expected: `meeting_add` 1, `open_to_public` 0.
+2. Release the website (merge the pull request); `node scripts/check-crm-outsider.mjs` → **All 107 outsider checks passed.**
+3. Check the menu, Alerts / Settings > Automation, Clients tabs, the Review card, and add a test meeting only if real.

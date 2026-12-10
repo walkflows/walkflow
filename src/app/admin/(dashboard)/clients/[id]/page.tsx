@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { addFileLink, archiveClient, convertClient, deleteClient, removeFileLink, saveContact, updateClient } from "@/app/admin/(dashboard)/crm-actions";
 import { AdminPage } from "@/components/admin/AdminPage";
 import { ActionButton, ActionForm, Checkbox, Field } from "@/components/admin/crm/ActionForm";
+import { AddMeeting } from "@/components/admin/crm/meetings";
 import { Badge, Card, MeetingList, Notes, Problem, Timeline } from "@/components/admin/crm/parts";
 import { adminBtn } from "@/components/admin/styles";
 import { requireAdmin } from "@/lib/admin/auth";
@@ -154,6 +155,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
               </Card>
               <Card title="Meetings">
                 <MeetingList meetings={work.data.meetings} empty="No meetings yet." />
+                <AddMeeting to={{ clientId: client.id }} />
               </Card>
             </>
           )}

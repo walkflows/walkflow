@@ -161,3 +161,18 @@ export const IconAt = (p: P) => (
     <path d="M15.5 12v1.2a2.3 2.3 0 0 0 4.5 0V12a8 8 0 1 0-3.2 6.4" />
   </Icon>
 );
+
+export const IconAlert = (p: P) => (
+  <Icon {...p}>
+    <path d="M12 4 2.5 20h19z" />
+    <path d="M12 10v4.5M12 17.5v.01" />
+  </Icon>
+);
+
+export const IconSettings = (p: P) => (
+  <Icon {...p}>
+    <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+    <circle cx="16" cy="7" r="2" />
+    <circle cx="10" cy="17" r="2" />
+  </Icon>
+);

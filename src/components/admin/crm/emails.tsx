@@ -90,7 +90,7 @@ export function LeadEmailsCard({ leadId, info }: { leadId: string; info: LeadEma
       {!info.emails_on && (
         <p className="mb-3 text-sm text-muted">
           Automatic emails are switched off.{" "}
-          <Link href="/admin/automation" className="font-semibold text-ink underline underline-offset-2">
+          <Link href="/admin/automation/settings" className="font-semibold text-ink underline underline-offset-2">
             Automation
           </Link>
         </p>

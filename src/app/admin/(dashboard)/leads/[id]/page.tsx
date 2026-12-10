@@ -4,6 +4,7 @@ import { convertClient, deleteLead, flagLead, updateLead } from "@/app/admin/(da
 import { AdminPage } from "@/components/admin/AdminPage";
 import { ActionButton, ActionForm, Field } from "@/components/admin/crm/ActionForm";
 import { LeadEmailsCard } from "@/components/admin/crm/emails";
+import { AddMeeting } from "@/components/admin/crm/meetings";
 import { Badge, Card, Details, Notes, Problem, Timeline } from "@/components/admin/crm/parts";
 import { LeadReferralCard } from "@/components/admin/crm/referrals";
 import { adminBtn } from "@/components/admin/styles";
@@ -129,6 +130,16 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
         <div className="grid min-w-0 gap-5">
           {emails.data && <LeadEmailsCard leadId={lead.id} info={emails.data} />}
           {referral.data && <LeadReferralCard leadId={lead.id} info={referral.data} />}
+          <Card title="Meetings">
+            <p className="text-sm text-muted">
+              Calls booked on your booking page are added by themselves. Their list is on the{" "}
+              <Link href={`/admin/clients/${client.id}`} className="font-semibold text-ink underline underline-offset-2">
+                client profile
+              </Link>
+              .
+            </p>
+            <AddMeeting to={{ leadId: lead.id }} />
+          </Card>
           <Timeline clientId={client.id} leadId={lead.id} activities={activities} />
           <Notes clientId={client.id} leadId={lead.id} notes={notes} />
         </div>

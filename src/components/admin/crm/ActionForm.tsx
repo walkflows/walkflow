@@ -87,7 +87,7 @@ type FieldProps = {
   name: string;
   label: ReactNode;
   defaultValue?: string | number | null;
-  type?: "text" | "email" | "url" | "date" | "tel";
+  type?: "text" | "email" | "url" | "date" | "tel" | "time";
   required?: boolean;
   rows?: number;
   options?: { value: string; label: string }[];
