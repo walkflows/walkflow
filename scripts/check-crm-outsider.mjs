@@ -9,7 +9,7 @@ const base = new URL(env.NEXT_PUBLIC_SUPABASE_URL).origin;
 const key = env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const headers = { apikey: key, "Content-Type": "application/json", ...(key.startsWith("eyJ") ? { Authorization: `Bearer ${key}` } : {}) };
 
-const tables = ["staff", "currencies", "lead_sources", "pipeline_stages", "clients", "contacts", "leads", "projects", "project_steps", "meetings", "tasks", "files", "documents", "document_lines", "payments", "project_costs", "internal_notes", "activities", "referrals", "credits", "reminders", "intake_log", "settings", "emails", "subscribers"].map((t) => `crm_${t}`);
+const tables = ["staff", "currencies", "lead_sources", "pipeline_stages", "clients", "contacts", "leads", "projects", "project_steps", "meetings", "tasks", "files", "documents", "document_lines", "payments", "project_costs", "internal_notes", "activities", "referrals", "credits", "reminders", "intake_log", "settings", "emails", "subscribers", "project_phases"].map((t) => `crm_${t}`);
 
 let failed = 0;
 for (const table of tables) {
