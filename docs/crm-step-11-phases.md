@@ -5,8 +5,8 @@ Owner-approved plan (10 Dec 2026). Built and released one step at a time, each a
 | Step | What | Status |
 |---|---|---|
 | A | Database: phases table, Phase 1 for every project, phase link on money and tasks | **Live** 10 Dec 2026 (PR #57; 0022 run: 2 projects, 2 with Phase 1, 0, 0, 0; outsider check 90/90) |
-| B | Project page with phase cards, + Add phase, totals, money inside the project | Built and tested on the PC. **Not released, 0023 not run live.** |
-| C | Merge tool (preview, then one all-or-nothing merge; old project hidden, not deleted) | Not started |
+| B | Project page with phase cards, + Add phase, totals, money inside the project | **Live** 10 Dec 2026 (PR #58; 0023 run: 0, 2, 2, 0, 0; outsider check 99/99) |
+| C | Merge tool (preview, then one all-or-nothing merge; old project hidden, not deleted) | Built and tested on the PC. **Not released, 0024 not run live.** |
 | D | Next step button + progress bar; "Convert to client" becomes a button (no longer automatic on Won) | Not started |
 | E | Add client from off-site (lead + client + project + Phase 1 in one form); Today "Your next actions" | Not started |
 | F | Tidy-ups: menu groups, prospects tab, referral from lead, add meeting by hand, remove duplicates | Not started |
@@ -95,3 +95,32 @@ database, so the owner looks at it after the live steps.
 2. Then release the website (merge the pull request).
 3. `node scripts/check-crm-outsider.mjs` → expect **All 99 outsider checks passed.**
 4. Open both projects and check the phase cards, totals and steps.
+
+## Step C: merge tool
+
+Database file: `supabase/migrations/0024_crm_project_merge.sql`. Running it merges nothing; it only adds the tool.
+
+- Project page > "Merge another project into this one" (only when the client has another project) > choose it >
+  "Preview the merge". The preview lists what moves; tick "I have checked…" and press Merge.
+- Rules: same client, same currency, neither already merged. One all-or-nothing step.
+- Before anything moves, a full copy of both projects' records is saved in `crm_project_merges.backup`.
+- The other project's phases become the next phases (its Phase 1 becomes Phase 2, named as you choose), with their steps,
+  documents, payments, costs and tasks. Files, notes, timeline, meetings (also those of its lead) and reminders move too.
+  Once-per-job ticks are copied where the kept project has none; notes are joined. The kept project takes over its lead,
+  handover, care period and review details where it had none.
+- The other project is archived and marked "merged into" (its page links to the kept project); it cannot get new phases.
+- Sent documents stay locked; only during a merge may they move to the kept project, with nothing else changing.
+- No undo button. If ever needed, the backup in `crm_project_merges` allows a manual reversal.
+
+Tested: 39 checks on a throwaway database built from 0009 to 0024 (refusals, preview changes nothing, every record
+arrives, invoice numbers/amounts/paid dates/fees/ticks unchanged, totals right, merged project archived and closed,
+backup saved, documents locked again afterwards, security), the 63 step B checks with 0024 loaded, CRM form checks,
+type check, lint and a clean-copy production build.
+
+## Step C: live steps (owner) — in this order
+
+1. Supabase > SQL Editor: paste all of `0024_crm_project_merge.sql`, Run.
+   Expected: `new_columns` 2, `merges_so_far` 0, `phase_links_follow` 5, `open_to_public` 0.
+2. Release the website (merge the pull request); `node scripts/check-crm-outsider.mjs` → **All 103 outsider checks passed.**
+3. Open the project to KEEP > "Merge another project into this one" > choose the other > Preview > check > Merge.
+4. Check the kept project: Phase 1 and Phase 2, totals, payments and invoices in the right phase.

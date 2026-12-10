@@ -295,3 +295,10 @@ export const checkAutomation = (input: Record<string, unknown>): Checked => {
   if (/[\s/]/.test(calendar)) errors.calendar_id = "Enter primary or a calendar address, not a web link.";
   return Object.keys(errors).length ? { ok: false, fieldErrors: errors } : result;
 };
+
+/** Step 11C: merging needs the "I have checked" box ticked. The phase name is optional. */
+export const checkMerge = (input: Record<string, unknown>): Checked =>
+  check(input, {
+    name: { label: "Name for the moved phase", max: 200 },
+    confirm: { label: "Confirmation", max: 4, required: true, options: ["true"] },
+  });

@@ -140,7 +140,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
                         <Link href={`/admin/projects/${p.id}`} className="break-words text-sm font-semibold text-ink underline-offset-2 hover:underline">
                           {p.name}
                         </Link>
-                        <p className="text-sm text-muted">{[p.status.replace("_", " "), p.due_on ? `deadline ${plainDay(p.due_on)}` : null, money(p.price_amount, p.currency), p.archived_at ? "archived" : null].filter(Boolean).join(" · ")}</p>
+                        <p className="text-sm text-muted">{[p.status.replace("_", " "), p.due_on ? `deadline ${plainDay(p.due_on)}` : null, money(p.price_amount, p.currency), p.merged_into ? "merged into another project" : p.archived_at ? "archived" : null].filter(Boolean).join(" · ")}</p>
                       </li>
                     ))}
                   </ul>
