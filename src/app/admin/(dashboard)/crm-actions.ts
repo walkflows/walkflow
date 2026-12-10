@@ -20,6 +20,7 @@ import {
   checkNote,
   checkPaid,
   checkPayment,
+  checkPhase,
   checkProject,
   checkReferral,
   checkReview,
@@ -197,14 +198,17 @@ export async function setTelegram(on: boolean): Promise<CrmResult> {
 }
 
 /** Step 6: money records. Nothing here takes money or sends anything to a client. */
-export async function addDocument(from: { clientId: string | null; projectId: string | null }, form: FormData): Promise<CrmResult> {
+export async function addDocument(from: { clientId: string | null; projectId: string | null; phaseId?: string | null }, form: FormData): Promise<CrmResult> {
   const input = { ...fields(form), ...(from.clientId ? { client_id: from.clientId } : {}) };
   let checked = checkNewDocument(input);
-  if (checked.ok && !from.projectId && !isUuid(checked.clean.client_id)) checked = { ok: false, fieldErrors: { client_id: "Choose a client." } };
+  if (checked.ok && !from.projectId && !from.phaseId && !isUuid(checked.clean.client_id)) checked = { ok: false, fieldErrors: { client_id: "Choose a client." } };
   return save(
-    [from.clientId, from.projectId],
+    [from.clientId, from.projectId, from.phaseId ?? null],
     checked,
-    ({ db }, clean) => db.rpc("crm_document_add", { p: { ...clean, project_id: from.projectId ?? "" } }),
+    ({ db }, clean) =>
+      from.phaseId
+        ? db.rpc("crm_phase_document_add", { p_phase: from.phaseId, p: clean })
+        : db.rpc("crm_document_add", { p: { ...clean, project_id: from.projectId ?? "" } }),
     (data) => `/admin/money/documents/${(data as { id: string }).id}`,
   );
 }
@@ -305,4 +309,29 @@ export async function switchEmail(what: "emails" | "test", on: boolean): Promise
 
 export async function setEmail(id: string, action: "cancel" | "retry" | "sent"): Promise<CrmResult> {
   return save([id], nothing, ({ db }) => db.rpc("crm_email_set", { p_id: id, p_action: action }));
+}
+
+/** Step 11: phases of a project. Each phase has its own scope, price, deposit %, deadline, steps and money. */
+export async function addPhase(projectId: string, form: FormData): Promise<CrmResult> {
+  return save([projectId], checkPhase(fields(form), true), ({ db }, clean) => db.rpc("crm_phase_add", { p_project: projectId, p: clean }));
+}
+
+export async function savePhase(phaseId: string, form: FormData): Promise<CrmResult> {
+  return save([phaseId], checkPhase(fields(form)), ({ db }, clean) => db.rpc("crm_phase_save", { p_id: phaseId, p: clean }));
+}
+
+export async function setPhase(phaseId: string, action: "delivered" | "cancelled" | "reopen"): Promise<CrmResult> {
+  return save([phaseId], nothing, ({ db }) => db.rpc("crm_phase_set", { p_id: phaseId, p_action: action }));
+}
+
+export async function deletePhase(phaseId: string): Promise<CrmResult> {
+  return save([phaseId], nothing, ({ db }) => db.rpc("crm_phase_delete", { p_id: phaseId }));
+}
+
+export async function planPhase(phaseId: string): Promise<CrmResult> {
+  return save([phaseId], nothing, ({ db }) => db.rpc("crm_phase_plan", { p_id: phaseId }));
+}
+
+export async function addPhasePayment(phaseId: string, form: FormData): Promise<CrmResult> {
+  return save([phaseId], checkPayment(fields(form)), ({ db }, clean) => db.rpc("crm_phase_payment_add", { p_phase: phaseId, p: clean }));
 }

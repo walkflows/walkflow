@@ -1,7 +1,7 @@
 // Focused checks for the CRM form rules. Run: node scripts/test-crm.mjs (starts nothing, sends nothing).
 import { toCsv } from "../src/lib/crm/csv.ts";
 import { freeCheckHookUrl } from "../src/lib/free-check-crm.ts";
-import { check as run, checkAutomation, checkActivity, checkContact, checkCredit, checkDocument, checkLine, checkNewDocument, checkPaid, checkPayment, checkReferral, checkReview, checkWelcome, checkFileLink, checkLeadUpdate, checkNewLead, checkNewProject, checkNote, checkProject, checkStep, checkTask } from "../src/lib/crm/validate.ts";
+import { check as run, checkAutomation, checkActivity, checkContact, checkCredit, checkDocument, checkLine, checkNewDocument, checkPaid, checkPayment, checkReferral, checkReview, checkWelcome, checkFileLink, checkLeadUpdate, checkNewLead, checkNewProject, checkPhase, checkNote, checkProject, checkStep, checkTask } from "../src/lib/crm/validate.ts";
 
 let failed = 0;
 const check = (name, ok, detail) => {
@@ -37,7 +37,12 @@ check("a file sent in a text field is ignored", !run({ name: { size: 1 } }, { na
 
 check("project needs a name", !checkNewProject({}).ok);
 check("project price needs a currency", !checkNewProject({ name: "x", price_amount: "5" }).ok);
-check("deadline before start refused", !checkProject({ name: "x", status: "active", starts_on: "2027-02-02", due_on: "2027-02-01" }).ok);
+check("phase deadline before start refused", !checkPhase({ name: "x", deposit_percent: "50", starts_on: "2027-02-02", due_on: "2027-02-01" }).ok);
+check("phase price needs a currency", !checkPhase({ name: "x", deposit_percent: "50", price_amount: "5" }).ok);
+check("phase deposit 0 and 100 allowed", checkPhase({ name: "x", deposit_percent: "0" }).ok && checkPhase({ name: "x", deposit_percent: "100" }).ok);
+check("phase deposit over 100 or a fraction refused", !checkPhase({ name: "x", deposit_percent: "101" }).ok && !checkPhase({ name: "x", deposit_percent: "50.5" }).ok);
+check("new phase may leave the name empty (it becomes Phase N)", checkPhase({ deposit_percent: "50" }, true).ok);
+check("project details no longer take price or deadline", (() => { const r = checkProject({ name: "x", status: "active", price_amount: "5", due_on: "2027-01-01" }); return r.ok && !("price_amount" in r.clean) && !("due_on" in r.clean); })());
 check("unknown care period refused", !checkProject({ name: "x", status: "active", care_period: "1_year" }).ok);
 r = checkStep({ done: "true", meeting_mode: "chat" }, true);
 check("chat step needs a note", !r.ok && r.fieldErrors.note, r);

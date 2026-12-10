@@ -148,14 +148,31 @@ const priceNeedsCurrency = (input: Record<string, unknown>, result: Checked): Ch
 
 export const checkNewProject = (input: Record<string, unknown>): Checked => priceNeedsCurrency(input, check(input, projectFields));
 
-export const checkProject = (input: Record<string, unknown>): Checked => {
+/** Project details. Price, currency and deadline belong to the phases (step 11), so they are not taken here. */
+export const checkProject = (input: Record<string, unknown>): Checked =>
+  check(input, {
+    name: projectFields.name,
+    service: projectFields.service,
+    starts_on: projectFields.starts_on,
+    status: { label: "Status", max: 10, required: true, options: ["active", "on_hold", "completed", "cancelled"] },
+    handover_on: { label: "Handover date", max: 10, type: "date" },
+    care_period: { label: "Care period", max: 8, options: ["1_week", "2_weeks", "1_month"] },
+  });
+
+const percentOptions = Array.from({ length: 101 }, (_, i) => String(i));
+
+/** One phase of a project: its own scope, price, deposit % (0 = no deposit, 100 = all upfront) and dates. */
+export const checkPhase = (input: Record<string, unknown>, isNew = false): Checked => {
   const result = priceNeedsCurrency(
     input,
     check(input, {
-      ...projectFields,
-      status: { label: "Status", max: 10, required: true, options: ["active", "on_hold", "completed", "cancelled"] },
-      handover_on: { label: "Handover date", max: 10, type: "date" },
-      care_period: { label: "Care period", max: 8, options: ["1_week", "2_weeks", "1_month"] },
+      name: { label: "Phase name", max: 200, required: !isNew },
+      scope: { label: "Scope", max: 5000, multiline: true },
+      price_amount: { label: "Price", max: 13, type: "amount" },
+      currency: { label: "Currency", max: 3, type: "code" },
+      deposit_percent: { label: "Deposit %", max: 3, required: true, options: percentOptions },
+      starts_on: { label: "Start date", max: 10, type: "date" },
+      due_on: { label: "Deadline", max: 10, type: "date" },
     }),
   );
   if (result.ok && result.clean.starts_on && result.clean.due_on && result.clean.due_on < result.clean.starts_on) return { ok: false, fieldErrors: { due_on: "The deadline is before the start date." } };

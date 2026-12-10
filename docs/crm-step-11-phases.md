@@ -4,8 +4,8 @@ Owner-approved plan (10 Dec 2026). Built and released one step at a time, each a
 
 | Step | What | Status |
 |---|---|---|
-| A | Database: phases table, Phase 1 for every project, phase link on money and tasks | Built and tested on the PC. **Not run live.** |
-| B | Project page with phase cards, + Add phase, totals, money inside the project | Not started |
+| A | Database: phases table, Phase 1 for every project, phase link on money and tasks | **Live** 10 Dec 2026 (PR #57; 0022 run: 2 projects, 2 with Phase 1, 0, 0, 0; outsider check 90/90) |
+| B | Project page with phase cards, + Add phase, totals, money inside the project | Built and tested on the PC. **Not released, 0023 not run live.** |
 | C | Merge tool (preview, then one all-or-nothing merge; old project hidden, not deleted) | Not started |
 | D | Next step button + progress bar; "Convert to client" becomes a button (no longer automatic on Won) | Not started |
 | E | Add client from off-site (lead + client + project + Phase 1 in one form); Today "Your next actions" | Not started |
@@ -60,3 +60,38 @@ commit;
 ```
 
 This removes only what 0022 added. Projects, money, tasks and history are untouched.
+
+## Step B: what it does
+
+Database file: `supabase/migrations/0023_crm_phase_pages.sql` (works with today's screens too, so it is run BEFORE the website release).
+
+- Checklist split. Once per job (stay on the project): discovery, collect access and files, handover, ask for a review,
+  care plan, referral. Per phase: proposal sent, client accepts, contract, deposit, build, review, changes, final approval,
+  final payment. Existing ticks, notes and dates move into Phase 1 unchanged.
+- Each phase's status comes from its own steps (planned, proposal sent, approved, building, client review) until you mark it
+  delivered or cancelled. A 0% deposit ticks the deposit step with the note "No deposit for this phase (0%)".
+- Price and deadline live on the phases. Project price = total of the phases that are not cancelled; project deadline =
+  latest phase deadline. All phases of a project use one currency.
+- A proposal, contract or payment ticks the steps of its own phase. An invoice takes the planned deposit/final payment
+  of its own phase. A new version of a document stays in its phase. Reminders name the phase.
+- New owner-only functions: add, save, deliver/cancel/reopen and remove a phase (newest only, never Phase 1, only while
+  empty), plan its payments from its deposit %, add a document or payment to a phase, move a record to another phase,
+  and read phases with value, paid and due.
+
+Screens: the project page shows Total value / Paid / Still due, one card per phase (scope, figures, steps, payments,
+proposals/contracts/invoices, change, deliver/cancel/reopen/remove), "+ Add phase", "Once per job" steps, review, tasks,
+details (no price or deadline any more), your costs, files, meetings, notes and timeline. The old "Project money" page
+now opens the project page. "New project" says its price and deadline are Phase 1's.
+
+Tested: 63 checks on a throwaway database built from 0009 to 0023 (plus the 31 step A checks), CRM form checks, type check,
+lint and a full production build in a clean copy without live settings. Not yet seen in a browser: the CRM needs the live
+database, so the owner looks at it after the live steps.
+
+## Step B: live steps (owner) — in this order
+
+1. Supabase > "WALKFLOW WEBSITE" > SQL Editor: paste all of `0023_crm_phase_pages.sql`, Run.
+   Expected: `phase_steps_without_phase` 0, `phases` = `phases_with_steps`, `price_differences` 0, `open_to_public` 0.
+   (Today's screens keep working with it; only the project price box on the old page stops changing the price.)
+2. Then release the website (merge the pull request).
+3. `node scripts/check-crm-outsider.mjs` → expect **All 99 outsider checks passed.**
+4. Open both projects and check the phase cards, totals and steps.

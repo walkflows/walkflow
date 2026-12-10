@@ -51,8 +51,8 @@ export default async function NewProjectPage({ searchParams }: { searchParams: P
           <Field name="name" label="Project name" required wide maxLength={200} defaultValue={[owner.name, from?.service].filter(Boolean).join(" · ").slice(0, 200)} />
           <Field name="service" label="Service (optional)" defaultValue={from?.service} maxLength={80} />
           <Field name="starts_on" label="Start date" type="date" defaultValue={today()} />
-          <Field name="due_on" label="Deadline (optional)" type="date" />
-          <Field name="price_amount" label="Price (optional)" inputMode="decimal" defaultValue={from?.value_amount} maxLength={13} />
+          <Field name="due_on" label="Phase 1 deadline (optional)" type="date" />
+          <Field name="price_amount" label="Phase 1 price (optional)" inputMode="decimal" defaultValue={from?.value_amount} maxLength={13} help="The project starts with Phase 1. Add more phases on the project page when the client approves more work." />
           <Field name="currency" label="Currency" defaultValue={from?.currency ?? owner.currency} options={[{ value: "", label: "Not set" }, ...lists.data.currencies.map((c) => ({ value: c, label: c }))]} />
         </ActionForm>
       </Card>

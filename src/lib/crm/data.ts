@@ -1,5 +1,5 @@
 import type { AdminContext } from "@/lib/admin/auth";
-import type { BrevoSeen, LeadSubscription, SubscriberView } from "@/lib/crm/types";
+import type { BrevoSeen, LeadSubscription, ProjectPhases, SubscriberView } from "@/lib/crm/types";
 import type { ClientDetail, ClientMoney, DocumentDetail, MoneyView, ProjectMoney, ClientRow, ClientWork, LeadCounts, LeadDetail, LeadRow, Lists, Meeting, ProjectDetail, ProjectRow, TodayView, LeadReferral, ReferralView, Report, AutomationView, LeadEmails } from "./types";
 
 /**
@@ -66,3 +66,6 @@ export const getSubscribers = (admin: AdminContext, show: string, search: string
 export const getLeadSubscription = (admin: AdminContext, leadId: string) => read<LeadSubscription | null>(admin, "crm_lead_subscription", { p_lead: leadId });
 
 export const getBrevoSeen = (admin: AdminContext) => read<BrevoSeen>(admin, "crm_brevo_seen");
+
+/** Step 11: a project's phases with value, paid and due. */
+export const getProjectPhases = (admin: AdminContext, id: string) => read<ProjectPhases | null>(admin, "crm_project_phases", { p_project: id });

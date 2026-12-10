@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { addPayment, deletePayment, editPayment, markUnpaid, recordPaid } from "@/app/admin/(dashboard)/crm-actions";
+import { addPayment, addPhasePayment, deletePayment, editPayment, markUnpaid, recordPaid } from "@/app/admin/(dashboard)/crm-actions";
 import { ActionButton, ActionForm, Field } from "@/components/admin/crm/ActionForm";
 import { Badge } from "@/components/admin/crm/parts";
 import { adminBtn } from "@/components/admin/styles";
@@ -30,11 +30,12 @@ function PaymentFields({ payment, currencies, currency }: { payment?: Payment; c
   );
 }
 
-export function AddPayment({ to, currencies, currency }: { to: { clientId?: string; projectId?: string; documentId?: string }; currencies: string[]; currency?: string | null }) {
+export function AddPayment({ to, currencies, currency }: { to: { clientId?: string; projectId?: string; documentId?: string; phaseId?: string }; currencies: string[]; currency?: string | null }) {
+  const action = to.phaseId ? addPhasePayment.bind(null, to.phaseId) : addPayment.bind(null, to);
   return (
     <details className="mt-4 border-t border-border pt-3">
       <summary className={opener}>Add a payment</summary>
-      <ActionForm action={addPayment.bind(null, to)} submitLabel="Add payment" tone="dark" resetOnSuccess className="mt-2 grid gap-3 sm:grid-cols-2">
+      <ActionForm action={action} submitLabel="Add payment" tone="dark" resetOnSuccess className="mt-2 grid gap-3 sm:grid-cols-2">
         <PaymentFields currencies={currencies} currency={currency} />
       </ActionForm>
     </details>
@@ -58,7 +59,7 @@ export function PaymentList({ payments, today, currencies, links, empty }: { pay
                 </p>
                 <p className="flex flex-wrap gap-x-3 break-words text-sm text-muted">
                   {links && (
-                    <Link href={p.project_id ? `/admin/money/project/${p.project_id}` : `/admin/money/client/${p.client_id}`} className="underline underline-offset-2">
+                    <Link href={p.project_id ? `/admin/projects/${p.project_id}#money` : `/admin/money/client/${p.client_id}`} className="underline underline-offset-2">
                       {[p.client_name, p.project_name].filter(Boolean).join(", ")}
                     </Link>
                   )}
