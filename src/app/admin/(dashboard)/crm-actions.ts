@@ -15,6 +15,7 @@ import {
   checkLeadUpdate,
   checkLine,
   checkMerge,
+  checkQuickAdd,
   checkNewDocument,
   checkNewLead,
   checkNewProject,
@@ -71,6 +72,16 @@ export async function addLead(clientId: string | null, form: FormData): Promise<
     checkNewLead(fields(form), clientId !== null),
     ({ db }, clean) => db.rpc("crm_lead_add", { p: { ...clean, client_id: clientId ?? "" } }),
     (data) => `/admin/leads/${(data as { id: string }).id}`,
+  );
+}
+
+/** Step 11E: lead (Won), client, project and Phase 1 in one all-or-nothing step; opens the new project. */
+export async function quickAdd(clientId: string | null, form: FormData): Promise<CrmResult> {
+  return save(
+    [clientId],
+    checkQuickAdd(fields(form), clientId !== null),
+    ({ db }, clean) => db.rpc("crm_quick_add", { p: { ...clean, client_id: clientId ?? "" } }),
+    (data) => `/admin/projects/${(data as { id: string }).id}`,
   );
 }
 

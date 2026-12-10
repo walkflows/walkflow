@@ -179,6 +179,33 @@ export const checkPhase = (input: Record<string, unknown>, isNew = false): Check
   return result;
 };
 
+/**
+ * Step 11E: "Add client from off-site": lead, client, project and Phase 1 in one form.
+ * `existingClient`: started from a client profile, so no person details are asked for.
+ */
+export const checkQuickAdd = (input: Record<string, unknown>, existingClient: boolean): Checked => {
+  const result = priceNeedsCurrency(
+    input,
+    check(input, {
+      ...source,
+      ...(existingClient
+        ? {}
+        : { ...person, company: { label: "Business name", max: 300 }, country: { label: "Country", max: 80 }, website: { label: "Website", max: 500, type: "url" } }),
+      status: { label: "Status", max: 10, required: true, options: ["prospect", "client"] },
+      project_name: { label: "Project name", max: 200, required: true },
+      service: projectFields.service,
+      price_amount: projectFields.price_amount,
+      currency: projectFields.currency,
+      deposit_percent: { label: "Deposit %", max: 3, required: true, options: percentOptions },
+      starts_on: projectFields.starts_on,
+      due_on: projectFields.due_on,
+      scope: { label: "Scope", max: 5000, multiline: true },
+    }),
+  );
+  if (result.ok && result.clean.starts_on && result.clean.due_on && result.clean.due_on < result.clean.starts_on) return { ok: false, fieldErrors: { due_on: "The deadline is before the start date." } };
+  return result;
+};
+
 /** `meeting`: the step is a call or chat. A chat needs a short note before it can be ticked off. */
 export const checkStep = (input: Record<string, unknown>, meeting: boolean): Checked => {
   const rules: Record<string, Rule> = {

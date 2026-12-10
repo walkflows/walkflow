@@ -7,8 +7,8 @@ Owner-approved plan (10 Dec 2026). Built and released one step at a time, each a
 | A | Database: phases table, Phase 1 for every project, phase link on money and tasks | **Live** 10 Dec 2026 (PR #57; 0022 run: 2 projects, 2 with Phase 1, 0, 0, 0; outsider check 90/90) |
 | B | Project page with phase cards, + Add phase, totals, money inside the project | **Live** 10 Dec 2026 (PR #58; 0023 run: 0, 2, 2, 0, 0; outsider check 99/99) |
 | C | Merge tool (preview, then one all-or-nothing merge; old project hidden, not deleted) | **Live** 10 Dec 2026 (PR #59; 0024 live, outsider check 103/103; owner merged the two projects and checked them) |
-| D | Next step button + progress bar; "Convert to client" becomes a button (no longer automatic on Won) | Built and tested on the PC. **Not released, 0025 not run live.** |
-| E | Add client from off-site (lead + client + project + Phase 1 in one form); Today "Your next actions" | Not started |
+| D | Next step button + progress bar; "Convert to client" becomes a button (no longer automatic on Won) | **Live** 10 Dec 2026 (PR #60; 0025 live, outsider check 105/105; owner checked the screens) |
+| E | Add client from off-site (lead + client + project + Phase 1 in one form); Today "Your next actions" | Built and tested on the PC. **Not released, 0026 not run live.** |
 | F | Tidy-ups: menu groups, prospects tab, referral from lead, add meeting by hand, remove duplicates | Not started |
 | Later | Care plan record, search | Approved, after F |
 
@@ -150,3 +150,26 @@ plus the step A (31), B (63) and C (39) checks with 0025 loaded, CRM form checks
    Expected: `automatic_conversions` 0, `new_buttons` 2, `open_to_public` 0.
 2. Release the website (merge the pull request); `node scripts/check-crm-outsider.mjs` → **All 105 outsider checks passed.**
 3. Open a project: check the Next step card and the progress bars.
+
+## Step E: add client from off-site, Today's next actions
+
+Database file: `supabase/migrations/0026_crm_quick_add.sql`. No table or data changes; it only adds `crm_quick_add`.
+
+- **Add client from off-site** (`/admin/quick-add`; buttons on Today and Projects; "New project (agreed off-site)" on a
+  client profile). One form, one all-or-nothing step: the lead (marked Won), the client and contact (or the client you
+  started from), the project, and Phase 1 with scope, price, deposit % and dates. Choose Prospect (convert later with the
+  button) or Client. It reuses the existing add-lead, add-project, phase and convert functions, so their rules still apply:
+  a known email is attached to that client and the lead is flagged for checking; the same form sent twice creates
+  everything once; 0% deposit ticks the deposit step as "no deposit".
+- **Today: "Your next actions"**: the next step of up to 8 projects in progress, overdue first, each with its progress
+  bar and a link to the project. Uses the projects list, no database change.
+
+Tested: 24 checks on a throwaway database built from 0009 to 0026 (everything created and linked, Phase 1 values,
+prospect vs client, existing client, known email flagged, repeat form, refusals leave nothing behind, strangers and
+non-owners refused), CRM form checks, lint, and a type check plus production build of a clean copy.
+
+## Step E: live steps (owner) — in this order
+
+1. Supabase > SQL Editor: paste all of `0026_crm_quick_add.sql`, Run. Expected: `quick_add` 1, `open_to_public` 0.
+2. Release the website (merge the pull request); `node scripts/check-crm-outsider.mjs` → **All 106 outsider checks passed.**
+3. Today: check "Your next actions" and the "Add client from off-site" button.

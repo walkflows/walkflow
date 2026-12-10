@@ -6,10 +6,10 @@ import { Card, Empty, Problem } from "@/components/admin/crm/parts";
 import { mailSilent } from "@/components/admin/crm/emails";
 import { adminBtn, adminCard } from "@/components/admin/styles";
 import { requireAdmin } from "@/lib/admin/auth";
-import { getAutomation, getLists, getToday, listLeads } from "@/lib/crm/data";
+import { getAutomation, getLists, getToday, listLeads, listProjects } from "@/lib/crm/data";
 import { dueHref } from "@/lib/crm/due";
 import { dayAndTime, plainDay } from "@/lib/crm/format";
-import type { DueItem, LeadRow, Stage } from "@/lib/crm/types";
+import type { DueItem, LeadRow, ProjectRow, Stage } from "@/lib/crm/types";
 import { cx } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -59,14 +59,61 @@ function Items({ title, items, urgent }: { title: string; items: DueItem[]; urge
   );
 }
 
+/** Step 11E: the next step of every project in progress, overdue first (the projects list's own order). */
+function NextActions({ projects, today }: { projects: ProjectRow[]; today: string }) {
+  const shown = projects.filter((p) => p.next_step).slice(0, 8);
+  if (shown.length === 0) return null;
+  return (
+    <Card
+      title="Your next actions"
+      aside={
+        <Link href="/admin/projects" className="text-sm font-semibold text-ink underline underline-offset-2">
+          All projects
+        </Link>
+      }
+    >
+      <ul className="divide-y divide-border">
+        {shown.map((p) => {
+          const late = p.next_on !== null && p.next_on < today;
+          return (
+            <li key={p.id} className="py-3 first:pt-0 last:pb-0">
+              <Link href={`/admin/projects/${p.id}`} className="break-words text-sm font-semibold text-ink underline-offset-2 hover:underline">
+                {p.next_step}
+              </Link>
+              <p className="break-words text-sm text-muted">
+                {[p.name, p.client_name].join(" · ")}
+                {p.next_on && <span className={late ? "font-semibold text-red-700" : undefined}>{` · ${late ? "overdue since" : "next deadline"} ${plainDay(p.next_on)}`}</span>}
+              </p>
+              <span aria-hidden="true" className="mt-2 block h-1 max-w-xs overflow-hidden rounded-full bg-surface">
+                <span className="block h-full rounded-full bg-orange" style={{ width: `${p.steps_total ? (100 * p.steps_done) / p.steps_total : 0}%` }} />
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
+  );
+}
+
 export default async function TodayPage() {
   const admin = await requireAdmin();
-  const [result, lists, leadResult, automation] = await Promise.all([getToday(admin), getLists(admin), listLeads(admin, { show: "active", source: "", stage: "", search: "" }), getAutomation(admin)]);
+  const [result, lists, leadResult, automation, projectResult] = await Promise.all([
+    getToday(admin),
+    getLists(admin),
+    listLeads(admin, { show: "active", source: "", stage: "", search: "" }),
+    getAutomation(admin),
+    listProjects(admin, "active"),
+  ]);
   const stages = lists.data && leadResult.data ? <Stages stages={lists.data.stages} leads={leadResult.data.leads} /> : null;
   const add = (
-    <Link href="/admin/leads/new" className={adminBtn.primary}>
-      Add lead
-    </Link>
+    <>
+      <Link href="/admin/quick-add" className={adminBtn.dark}>
+        Add client from off-site
+      </Link>
+      <Link href="/admin/leads/new" className={adminBtn.primary}>
+        Add lead
+      </Link>
+    </>
   );
 
   if (!result.data) {
@@ -101,6 +148,7 @@ export default async function TodayPage() {
       )}
       <div className="grid gap-5">
         {stages}
+        {projectResult.data && <NextActions projects={projectResult.data} today={today} />}
         {items.length === 0 && <Empty title="You are up to date" text="New leads, calls, follow-ups and deadlines will appear here." />}
         <Items title="Overdue" urgent items={rest.filter((i) => i.due_on < today)} />
         <div className="grid items-start gap-5 empty:hidden xl:grid-cols-2">
