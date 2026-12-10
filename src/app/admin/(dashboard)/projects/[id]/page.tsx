@@ -7,6 +7,7 @@ import {
   addProjectNote,
   addTask,
   archiveProject,
+  convertClient,
   deletePhase,
   deleteProject,
   planPhase,
@@ -18,6 +19,7 @@ import {
   setPhase,
   setReview,
   setTaskDone,
+  tickStep,
   updateProject,
 } from "@/app/admin/(dashboard)/crm-actions";
 import { AdminPage } from "@/components/admin/AdminPage";
@@ -251,6 +253,166 @@ const planLabel = (percent: number) =>
       ? "Add the full payment (100% upfront)"
       : `Add a ${percent}% deposit and the final payment`;
 
+/** A thin bar with the same figure written out, so the bar itself is decoration only. */
+function Progress({
+  done,
+  total,
+  className,
+}: {
+  done: number;
+  total: number;
+  className?: string;
+}) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cx(
+        "block h-1.5 overflow-hidden rounded-full bg-surface",
+        className,
+      )}
+    >
+      <span
+        className="block h-full rounded-full bg-orange"
+        style={{ width: `${total ? (100 * done) / total : 0}%` }}
+      />
+    </span>
+  );
+}
+
+/** What to do for each step, and where to do it. Steps marked "ticks itself" are also ticked by the money records. */
+const stepGuide: Record<
+  string,
+  { hint: string; link?: "proposal" | "contract" | "phase" | "review" }
+> = {
+  discovery: {
+    hint: "Have the discovery call. If it was a chat instead, open the step in the checklist and add a short note first.",
+  },
+  proposal_sent: {
+    hint: "Write the proposal and mark it sent: this step then ticks itself.",
+    link: "proposal",
+  },
+  accepted: {
+    hint: "When the client says yes, mark the proposal accepted on its page: this step then ticks itself.",
+    link: "phase",
+  },
+  contract: {
+    hint: "Send the contract. Marking it signed ticks this step.",
+    link: "contract",
+  },
+  deposit: {
+    hint: "When the deposit arrives, record it as paid in this phase’s payments: this step then ticks itself.",
+    link: "phase",
+  },
+  access_files: {
+    hint: "Collect the access and files you need. Never store passwords in the CRM.",
+  },
+  build: { hint: "Build the work for this phase." },
+  review: { hint: "Walk the client through the work on a call." },
+  changes: { hint: "Make the changes agreed in the review." },
+  final_approval: { hint: "Get the client’s final OK for this phase." },
+  final_payment: {
+    hint: "When the final payment arrives, record it as paid in this phase’s payments: this step then ticks itself.",
+    link: "phase",
+  },
+  handover: {
+    hint: "Hand the work over. Ticking this sets the handover date and starts the care period.",
+  },
+  ask_review: {
+    hint: "Send your review request (draft in the Review card), then tick this.",
+    link: "review",
+  },
+  care_plan: { hint: "Offer the care plan before the care period ends." },
+  referral: {
+    hint: "Tell the client about the referral programme and ask about future work.",
+  },
+};
+
+function NextStep({
+  projectId,
+  step,
+  phase,
+  done,
+  total,
+  now,
+}: {
+  projectId: string;
+  step: Step | undefined;
+  phase: Phase | undefined;
+  done: number;
+  total: number;
+  now: string;
+}) {
+  const guide = step ? stepGuide[step.step_key] : undefined;
+  const late = step?.due_on != null && step.due_on < now;
+  const link =
+    guide?.link === "proposal" || guide?.link === "contract"
+      ? {
+          href: `/admin/money/documents/new?kind=${guide.link}&project=${projectId}${phase ? `&phase=${phase.id}` : ""}`,
+          label: `New ${guide.link}`,
+        }
+      : guide?.link === "phase" && phase
+        ? { href: `#phase-${phase.id}`, label: `Open ${phase.name}` }
+        : guide?.link === "review"
+          ? { href: "#review", label: "Open the Review card" }
+          : null;
+  return (
+    <section
+      aria-labelledby="next-step-title"
+      className={cx(adminCard, "mb-5 border-orange p-5")}
+    >
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2
+          id="next-step-title"
+          className="text-xs font-semibold uppercase tracking-wide text-muted"
+        >
+          Next step
+        </h2>
+        <p className="text-xs text-muted">
+          {done} of {total} steps done
+        </p>
+      </div>
+      <Progress done={done} total={total} className="mt-2" />
+      {step ? (
+        <>
+          <p className="mt-4 break-words text-lg font-semibold text-ink">
+            {step.title}
+            {phase && (
+              <span className="font-normal text-muted"> · {phase.name}</span>
+            )}
+          </p>
+          {step.due_on && (
+            <p
+              className={cx(
+                "text-sm",
+                late ? "font-semibold text-red-700" : "text-muted",
+              )}
+            >
+              {late ? "Overdue since" : "Due"} {plainDay(step.due_on)}
+            </p>
+          )}
+          {guide && <p className="mt-2 text-sm text-ink">{guide.hint}</p>}
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <ActionButton
+              action={tickStep.bind(null, projectId, step.id)}
+              label={`Mark “${step.title}” done`}
+              className={adminBtn.primary}
+            />
+            {link && (
+              <Link href={link.href} className={adminBtn.outline}>
+                {link.label}
+              </Link>
+            )}
+          </div>
+        </>
+      ) : (
+        <p className="mt-4 text-sm font-semibold text-ink">
+          All steps are done.
+        </p>
+      )}
+    </section>
+  );
+}
+
 function Checklist({
   projectId,
   steps,
@@ -391,6 +553,7 @@ function PhaseCard(props: {
     (phase.deposit_percent === 100 || payments.some((p) => p.kind === "final"));
   const late =
     !closed(phase.status) && phase.due_on !== null && phase.due_on < now;
+  const stepsDone = steps.filter((s) => s.done_at).length;
   const summaryFacts = [
     phase.price_amount !== null
       ? money(phase.price_amount, phase.currency)
@@ -403,9 +566,10 @@ function PhaseCard(props: {
       : Number(phase.paid) > 0
         ? "paid"
         : null,
+    `${stepsDone} of ${steps.length} steps`,
   ].filter(Boolean);
   return (
-    <li>
+    <li id={`phase-${phase.id}`} className="scroll-mt-24">
       <details
         open={open}
         className={cx(
@@ -432,6 +596,13 @@ function PhaseCard(props: {
             >
               {summaryFacts.join(" · ")}
             </span>
+            {phase.status !== "cancelled" && (
+              <Progress
+                done={stepsDone}
+                total={steps.length}
+                className="mt-2 max-w-xs"
+              />
+            )}
           </span>
           <Badge tone={phaseTone(phase.status)}>
             {phaseStatusName[phase.status]}
@@ -617,7 +788,29 @@ export default async function ProjectPage({
     documents: documents.filter((d) => !d.phase_id),
   };
   const leftOver = summary.find((s) => s.currency === currency);
-  const done = steps.filter((s) => s.done_at).length;
+  // Progress and the next step, in the same order as the projects list: phase by phase (the early once-per-job
+  // steps sit in Phase 1), then the after-delivery steps. Cancelled phases don't count; closed phases are skipped.
+  const phaseOf = new Map(phases.map((f) => [f.id, f]));
+  const counted = steps.filter(
+    (s) => !s.phase_id || phaseOf.get(s.phase_id)?.status !== "cancelled",
+  );
+  const done = counted.filter((s) => s.done_at).length;
+  const rank = (s: Step) =>
+    s.phase_id
+      ? (phaseOf.get(s.phase_id)?.number ?? 1)
+      : s.position < 13
+        ? 1
+        : 1000;
+  const nextStep = counted
+    .filter(
+      (s) =>
+        !s.done_at &&
+        (!s.phase_id || !closed(phaseOf.get(s.phase_id)?.status ?? "planned")),
+    )
+    .sort((a, b) => rank(a) - rank(b) || a.position - b.position)[0];
+  const nextPhase = nextStep?.phase_id
+    ? phaseOf.get(nextStep.phase_id)
+    : undefined;
   // Other projects of the same client that could be merged into this one.
   const mergeable = project.merged_into
     ? []
@@ -639,7 +832,7 @@ export default async function ProjectPage({
           : current && !closed(current.status)
             ? `${current.name}: ${phaseStatusName[current.status].toLowerCase()}`
             : "all phases closed",
-        `${done} of ${steps.length} steps done`,
+        `${done} of ${counted.length} steps done`,
         project.care_ends_on
           ? `care period ends ${plainDay(project.care_ends_on)}`
           : null,
@@ -686,6 +879,38 @@ export default async function ProjectPage({
             This project is archived and hidden from the lists.
           </p>
         )
+      )}
+
+      {client.status !== "client" && !project.merged_into && (
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-white px-4 py-3">
+          <p className="text-sm font-medium text-ink">
+            {client.name} is{" "}
+            {client.status === "past"
+              ? "marked as a past client"
+              : "still a prospect"}
+            . Convert them when the work is agreed.
+          </p>
+          <ActionButton
+            action={convertClient.bind(null, client.id)}
+            label={
+              client.status === "past"
+                ? "Mark as client again"
+                : "Convert to client"
+            }
+            className={adminBtn.dark}
+          />
+        </div>
+      )}
+
+      {!project.merged_into && project.status !== "cancelled" && (
+        <NextStep
+          projectId={project.id}
+          step={nextStep}
+          phase={nextPhase}
+          done={done}
+          total={counted.length}
+          now={now}
+        />
       )}
 
       <section
@@ -801,7 +1026,7 @@ export default async function ProjectPage({
             <Checklist projectId={project.id} steps={jobSteps} now={now} />
           </Card>
 
-          <Card title="Review">
+          <Card title="Review" id="review">
             <p className="mb-3 text-sm text-ink">{reviewState(project, now)}</p>
             <ActionForm
               key={JSON.stringify([

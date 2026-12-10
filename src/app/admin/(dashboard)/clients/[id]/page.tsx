@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { addFileLink, archiveClient, deleteClient, removeFileLink, saveContact, updateClient } from "@/app/admin/(dashboard)/crm-actions";
+import { addFileLink, archiveClient, convertClient, deleteClient, removeFileLink, saveContact, updateClient } from "@/app/admin/(dashboard)/crm-actions";
 import { AdminPage } from "@/components/admin/AdminPage";
 import { ActionButton, ActionForm, Checkbox, Field } from "@/components/admin/crm/ActionForm";
 import { Badge, Card, MeetingList, Notes, Problem, Timeline } from "@/components/admin/crm/parts";
@@ -59,6 +59,9 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
           <Link href={`/admin/leads/new?client=${client.id}`} className={adminBtn.primary}>
             Add lead
           </Link>
+          {client.status !== "client" && (
+            <ActionButton action={convertClient.bind(null, client.id)} label={client.status === "past" ? "Mark as client again" : "Convert to client"} className={adminBtn.dark} />
+          )}
         </>
       }
     >

@@ -112,6 +112,11 @@ export async function updateClient(id: string, form: FormData): Promise<CrmResul
   return save([id], checkClient(fields(form)), ({ db }, clean) => db.rpc("crm_client_update", { p_id: id, p: clean }));
 }
 
+/** Step 11D: a prospect (or past client) becomes a client, only when you press the button. */
+export async function convertClient(id: string): Promise<CrmResult> {
+  return save([id], nothing, ({ db }) => db.rpc("crm_client_convert", { p_id: id }));
+}
+
 export async function archiveClient(id: string, on: boolean): Promise<CrmResult> {
   return save([id], nothing, ({ db }) => db.rpc("crm_client_archive", { p_id: id, p_on: on }));
 }
@@ -159,6 +164,11 @@ export async function archiveProject(id: string, on: boolean): Promise<CrmResult
 
 export async function saveStep(projectId: string, stepId: string, meeting: boolean, form: FormData): Promise<CrmResult> {
   return save([projectId, stepId], checkStep(fields(form), meeting), ({ db }, clean) => db.rpc("crm_step_save", { p_project: projectId, p_step: stepId, p: { ...clean, done: clean.done === "true" } }));
+}
+
+/** Step 11D: the "Next step" button ticks one step off (today's date; due date and note kept). */
+export async function tickStep(projectId: string, stepId: string): Promise<CrmResult> {
+  return save([projectId, stepId], nothing, ({ db }) => db.rpc("crm_step_tick", { p_project: projectId, p_step: stepId }));
 }
 
 export async function setReview(projectId: string, form: FormData): Promise<CrmResult> {
