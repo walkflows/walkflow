@@ -6,7 +6,7 @@ import { Badge, Card, Problem } from "@/components/admin/crm/parts";
 import { choose, ReferralList } from "@/components/admin/crm/referrals";
 import { requireAdmin } from "@/lib/admin/auth";
 import { getReferrals } from "@/lib/crm/data";
-import { day, money } from "@/lib/crm/format";
+import { day, money, plainDay } from "@/lib/crm/format";
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +42,9 @@ export default async function ReferralsPage() {
                         {r.successful} successful
                         {r.balances.length ? `, credit available ${r.balances.map((b) => money(b.amount, b.currency)).join(", ")}` : ""}
                       </p>
-                      {(r.tier === "Partner" || r.tier === "Ambassador") && <p className="text-sm text-muted">{r.tier === "Ambassador" ? "Gets priority booking and a free care-plan month." : "Gets priority booking."}</p>}
+                      {(r.tier === "Partner" || r.tier === "Ambassador") && <p className="text-sm text-muted">{r.tier === "Ambassador"
+                            ? `Gets priority booking and a free care-plan month${r.free_month_on ? ` (used ${plainDay(r.free_month_on)})` : " (not used yet: use it from their care plan)"}.`
+                            : "Gets priority booking."}</p>}
                     </div>
                     <Badge tone={r.tier ? "won" : "lost"}>{r.tier ?? "No level yet"}</Badge>
                   </li>

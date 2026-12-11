@@ -5,6 +5,7 @@ import { getAdmin, type AdminContext } from "@/lib/admin/auth";
 import { isUuid } from "@/lib/blog/validate";
 import {
   checkActivity,
+  checkCarePlan,
   checkAutomation,
   checkClient,
   checkCost,
@@ -374,4 +375,31 @@ export async function mergeProject(keepId: string, otherId: string, form: FormDa
     ({ db }, clean) => db.rpc("crm_project_merge", { p_keep: keepId, p_other: otherId, p_name: clean.name }),
     () => `/admin/projects/${keepId}`,
   );
+}
+
+/** Step G: care plans. Started from a project (pre-filled from its care period) or from a client. */
+export async function addCarePlan(to: { clientId?: string; projectId?: string }, form: FormData): Promise<CrmResult> {
+  return save([to.clientId ?? null, to.projectId ?? null], checkCarePlan(fields(form), true), ({ db }, clean) =>
+    db.rpc("crm_care_plan_add", { p: { ...clean, client_id: to.clientId ?? "", project_id: to.projectId ?? "" } }),
+  );
+}
+
+export async function saveCarePlan(id: string, form: FormData): Promise<CrmResult> {
+  return save([id], checkCarePlan(fields(form), false), ({ db }, clean) => db.rpc("crm_care_plan_save", { p_id: id, p: clean }));
+}
+
+const careActions = ["pause", "resume", "end"] as const;
+
+export async function setCarePlan(id: string, action: (typeof careActions)[number]): Promise<CrmResult> {
+  if (!careActions.includes(action)) return { ok: false, error: NOT_FOUND };
+  return save([id], nothing, ({ db }) => db.rpc("crm_care_plan_set", { p_id: id, p_action: action }));
+}
+
+export async function deleteCarePlan(id: string): Promise<CrmResult> {
+  return save([id], nothing, ({ db }) => db.rpc("crm_care_plan_delete", { p_id: id }));
+}
+
+/** Ambassador reward: one free care month per client. */
+export async function takeCareFreeMonth(id: string): Promise<CrmResult> {
+  return save([id], nothing, ({ db }) => db.rpc("crm_care_free_month", { p_id: id }));
 }

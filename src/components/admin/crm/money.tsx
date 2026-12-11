@@ -10,10 +10,13 @@ import { cx } from "@/lib/utils";
 export const kindName: Record<DocumentKind, string> = { proposal: "Proposal", contract: "Contract", invoice: "Invoice" };
 export const statusName: Record<DocumentStatus, string> = { draft: "Draft", sent: "Sent", accepted: "Accepted", declined: "Declined", signed: "Signed", paid: "Paid", void: "Void" };
 export const statusTone: Record<DocumentStatus, Stage["outcome"]> = { draft: "lost", sent: "open", accepted: "won", declined: "lost", signed: "won", paid: "won", void: "lost" };
-export const payKindName: Record<Payment["kind"], string> = { deposit: "Deposit", final: "Final payment", extra: "Extra work", other: "Other" };
+export const payKindName: Record<Payment["kind"], string> = { deposit: "Deposit", final: "Final payment", extra: "Extra work", other: "Other", care: "Care plan" };
 export const methodName: Record<NonNullable<Payment["method"]>, string> = { upwork: "Upwork", bank_transfer: "Bank transfer", payoneer: "Payoneer", wise: "Wise", other: "Other" };
 
-export const kindOptions = Object.entries(payKindName).map(([value, label]) => ({ value, label }));
+// Care payments are made by a care plan (step G), never chosen by hand.
+export const kindOptions = Object.entries(payKindName)
+  .filter(([value]) => value !== "care")
+  .map(([value, label]) => ({ value, label }));
 const methodOptions = [{ value: "", label: "Choose" }, ...Object.entries(methodName).map(([value, label]) => ({ value, label }))];
 export const currencyOptions = (currencies: string[]) => [{ value: "", label: "Choose" }, ...currencies.map((c) => ({ value: c, label: c }))];
 
@@ -94,6 +97,11 @@ export function PaymentList({ payments, today, currencies, links, empty }: { pay
                     <Field name="fee_amount" label="Fee taken (optional)" inputMode="decimal" maxLength={13} />
                   </ActionForm>
                 </details>
+                {p.kind === "care" ? (
+                  <Link href={`/admin/clients/${p.client_id}#care`} className={opener}>
+                    Change in the care plan
+                  </Link>
+                ) : (
                 <details className="min-w-0 open:basis-full">
                   <summary className={opener} aria-label={`Change: ${what}`}>
                     Change
@@ -107,6 +115,7 @@ export function PaymentList({ payments, today, currencies, links, empty }: { pay
                     </div>
                   </div>
                 </details>
+                )}
               </div>
             )}
           </li>

@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { AdminPage } from "@/components/admin/AdminPage";
+import { CarePlanList, CareSummary } from "@/components/admin/crm/care";
 import { DocumentList, NewDocumentLinks, PaymentList } from "@/components/admin/crm/money";
 import { Card, Empty, Problem, Tabs } from "@/components/admin/crm/parts";
 import { adminBtn, adminCard } from "@/components/admin/styles";
 import { requireAdmin } from "@/lib/admin/auth";
-import { getLists, getMoney, param } from "@/lib/crm/data";
+import { getCare, getLists, getMoney, param } from "@/lib/crm/data";
 import { money } from "@/lib/crm/format";
 import { cx } from "@/lib/utils";
 
@@ -14,17 +15,18 @@ const views = [
   { id: "due", label: "Money due" },
   { id: "paid", label: "Received" },
   { id: "documents", label: "Documents" },
+  { id: "care", label: "Care plans" },
 ] as const;
 
 export default async function MoneyPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const admin = await requireAdmin();
   const asked = param((await searchParams).show);
   const show = views.find((v) => v.id === asked)?.id ?? "due";
-  const [lists, result] = await Promise.all([getLists(admin), getMoney(admin)]);
-  const problem = result.problem ?? lists.problem;
+  const [lists, result, care] = await Promise.all([getLists(admin), getMoney(admin), getCare(admin)]);
+  const problem = result.problem ?? lists.problem ?? care.problem;
   const description = "A record of what clients owe you and what you have received. It does not collect money.";
 
-  if (problem || !result.data || !lists.data) {
+  if (problem || !result.data || !lists.data || !care.data) {
     return (
       <AdminPage title="Money" description={description}>
         <Problem problem={problem ?? "load"} />
@@ -57,8 +59,21 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
           ))}
         </ul>
       )}
-      <Tabs label="Money views" tabs={views.map((v) => ({ href: v.id === "due" ? "/admin/money" : `/admin/money?show=${v.id}`, label: v.label, current: show === v.id, count: v.id === "due" && overdue ? overdue : undefined }))} />
-      {totals.length === 0 && documents.length === 0 ? (
+      <Tabs
+        label="Money views"
+        tabs={views.map((v) => ({
+          href: v.id === "due" ? "/admin/money" : `/admin/money?show=${v.id}`,
+          label: v.label,
+          current: show === v.id,
+          count: v.id === "due" && overdue ? overdue : v.id === "care" && care.data.ending_soon ? care.data.ending_soon : undefined,
+        }))}
+      />
+      {show === "care" ? (
+        <Card>
+          <CareSummary view={care.data} />
+          <CarePlanList plans={care.data.plans} today={care.data.today} currencies={lists.data.currencies} showClient showProject empty="No care plans yet. Start one from a project’s Care card or a client’s page." />
+        </Card>
+      ) : totals.length === 0 && documents.length === 0 ? (
         <Empty title="No money records yet" text="Open a project and press Money to add its deposit and final payment, or create a proposal or invoice.">
           <Link href="/admin/projects" className={adminBtn.primary}>
             Open projects

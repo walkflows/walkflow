@@ -23,6 +23,7 @@ import {
   updateProject,
 } from "@/app/admin/(dashboard)/crm-actions";
 import { AdminPage } from "@/components/admin/AdminPage";
+import { AddCarePlan, CarePlanList, dayAfter } from "@/components/admin/crm/care";
 import { AddMeeting } from "@/components/admin/crm/meetings";
 import {
   ActionButton,
@@ -50,6 +51,7 @@ import { adminBtn, adminCard } from "@/components/admin/styles";
 import { requireAdmin } from "@/lib/admin/auth";
 import { isUuid } from "@/lib/blog/validate";
 import {
+  getCare,
   getClientWork,
   getLists,
   getProject,
@@ -283,7 +285,7 @@ function Progress({
 /** What to do for each step, and where to do it. Steps marked "ticks itself" are also ticked by the money records. */
 const stepGuide: Record<
   string,
-  { hint: string; link?: "proposal" | "contract" | "phase" | "review" }
+  { hint: string; link?: "proposal" | "contract" | "phase" | "review" | "care" }
 > = {
   discovery: {
     hint: "Have the discovery call. If it was a chat instead, open the step in the checklist and add a short note first.",
@@ -322,7 +324,10 @@ const stepGuide: Record<
     hint: "Send your review request (draft wording in the Review card), then press “I have sent the request” there.",
     link: "review",
   },
-  care_plan: { hint: "Offer the care plan before the care period ends." },
+  care_plan: {
+    hint: "Offer the care plan before the care period ends. Starting a plan in the Care card ticks this step.",
+    link: "care",
+  },
   referral: {
     hint: "Tell the client about the referral programme and ask about future work.",
   },
@@ -355,7 +360,9 @@ function NextStep({
         ? { href: `#phase-${phase.id}`, label: `Open ${phase.name}` }
         : guide?.link === "review"
           ? { href: "#review", label: "Open the Review card" }
-          : null;
+          : guide?.link === "care"
+            ? { href: "#care", label: "Open the Care card" }
+            : null;
   return (
     <section
       aria-labelledby="next-step-title"
@@ -752,11 +759,13 @@ export default async function ProjectPage({
   const admin = await requireAdmin();
   const { id } = await params;
   if (!isUuid(id)) notFound();
-  const [lists, result, phaseResult, moneyResult] = await Promise.all([
+  const [lists, result, phaseResult, moneyResult, care] = await Promise.all([
     getLists(admin),
     getProject(admin, id),
     getProjectPhases(admin, id),
     getProjectMoney(admin, id),
+    // Step G: optional, so the page still opens before 0028 is run.
+    getCare(admin, { projectId: id }),
   ]);
   const work = result.data
     ? await getClientWork(admin, result.data.client.id)
@@ -1116,6 +1125,30 @@ export default async function ProjectPage({
               </div>
             </details>
           </Card>
+
+          {care.data && (
+            <Card title="Care" id="care">
+              <p className="mb-3 text-sm text-ink">
+                {project.care_ends_on
+                  ? `Free support ${project.care_ends_on < now ? "ended" : "runs until"} ${plainDay(project.care_ends_on)}.`
+                  : project.care_period
+                    ? "Free support starts when you tick Handover."
+                    : "No free support period set (see Details)."}
+              </p>
+              <CarePlanList
+                plans={care.data.plans}
+                today={care.data.today}
+                currencies={currencies}
+                empty="No paid care plan yet."
+              />
+              <AddCarePlan
+                to={{ projectId: project.id }}
+                currencies={currencies}
+                currency={currency}
+                startsOn={dayAfter(project.care_ends_on) ?? now}
+              />
+            </Card>
+          )}
         </div>
 
         <div className="grid min-w-0 gap-5">
