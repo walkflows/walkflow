@@ -307,6 +307,27 @@ export const checkCost = (input: Record<string, unknown>): Checked =>
 export const checkCredit = (input: Record<string, unknown>): Checked =>
   positive("amount", "Amount", check(input, { entry: { label: "Type", max: 6, required: true, options: ["earned", "used"] }, amount: { label: "Amount", max: 13, required: true, type: "amount" }, currency }));
 
+/**
+ * Step G: a care plan. `isNew`: starting one (billing and start date can only be chosen then).
+ * The end date is the end of cover for a one-off plan, or the renewal date for a monthly one.
+ */
+export const checkCarePlan = (input: Record<string, unknown>, isNew: boolean): Checked => {
+  const result = positive(
+    "price",
+    "Price",
+    check(input, {
+      covers: { label: "What it covers", max: 300, required: true },
+      price: { label: "Price", max: 13, required: true, type: "amount" },
+      currency,
+      ...(isNew ? { billing: { label: "Billing", max: 7, required: true, options: ["one_off", "monthly"] }, starts_on: { label: "Start date", max: 10, required: true, type: "date" } } : {}),
+      ends_on: { label: "End or renewal date", max: 10, type: "date" },
+      notes: { label: "Notes", max: 2000, multiline: true },
+    }),
+  );
+  if (result.ok && isNew && result.clean.ends_on && result.clean.ends_on < result.clean.starts_on) return { ok: false, fieldErrors: { ends_on: "The end date is before the start date." } };
+  return result;
+};
+
 /** Step 7: referrals. */
 export const checkReferral = (input: Record<string, unknown>): Checked =>
   check(input, { referrer_id: { label: "Referred by", max: 36, required: true, type: "code" }, lead_id: { label: "Referred lead", max: 36, required: true, type: "code" } });

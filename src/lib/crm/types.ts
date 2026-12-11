@@ -124,7 +124,9 @@ export type Payment = {
   project_id: string | null;
   phase_id?: string | null;
   document_id: string | null;
-  kind: "deposit" | "final" | "extra" | "other";
+  /** Step G: "care" payments belong to a care plan (care_plan_id) and to the client, never to a project phase. */
+  kind: "deposit" | "final" | "extra" | "other" | "care";
+  care_plan_id?: string | null;
   amount: number;
   currency: string;
   method: "upwork" | "bank_transfer" | "payoneer" | "wise" | "other" | null;
@@ -202,7 +204,7 @@ export type ReferralView = {
   percent: number;
   welcome: number;
   referrals: Referral[];
-  referrers: { client_id: string; name: string; successful: number; tier: string | null; balances: { currency: string; amount: number }[] }[];
+  referrers: { client_id: string; name: string; successful: number; tier: string | null; free_month_on?: string | null; balances: { currency: string; amount: number }[] }[];
   clients: Named[];
   leads: (Named & { received_at: string })[];
 };
@@ -292,3 +294,29 @@ export type MergePreview = {
   phases: { name: string; becomes: string; status: PhaseStatus; price_amount: number | null; currency: string | null }[];
   counts: Record<"documents" | "payments" | "costs" | "ticked_steps" | "tasks" | "files" | "notes" | "timeline" | "meetings" | "reminders", number> & { paid: number };
 };
+
+/** Step G (supabase/migrations/0028_crm_care_plans.sql). */
+export type CarePlanStatus = "active" | "paused" | "ended";
+export type CarePlan = {
+  id: string;
+  client_id: string;
+  project_id: string | null;
+  covers: string;
+  price: number;
+  currency: string;
+  billing: "one_off" | "monthly";
+  starts_on: string;
+  ends_on: string | null;
+  status: CarePlanStatus;
+  next_payment_on: string | null;
+  notes: string | null;
+  client_name: string;
+  project_name: string | null;
+  /** The care payment still waiting to be paid, if any. */
+  waiting: { id: string; amount: number; currency: string; due_on: string | null } | null;
+  paid_total: number;
+  /** 5 or more successful referrals, and the day the one free month was used (null = not used). */
+  ambassador: boolean;
+  free_month_on: string | null;
+};
+export type CareView = { today: string; plans: CarePlan[]; monthly: { currency: string; amount: number; plans: number }[]; ending_soon: number };

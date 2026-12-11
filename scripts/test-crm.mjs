@@ -1,7 +1,7 @@
 // Focused checks for the CRM form rules. Run: node scripts/test-crm.mjs (starts nothing, sends nothing).
 import { toCsv } from "../src/lib/crm/csv.ts";
 import { freeCheckHookUrl } from "../src/lib/free-check-crm.ts";
-import { check as run, checkAutomation, checkActivity, checkContact, checkCredit, checkDocument, checkLine, checkNewDocument, checkPaid, checkPayment, checkReferral, checkReview, checkWelcome, checkFileLink, checkLeadUpdate, checkNewLead, checkNewProject, checkPhase, checkMerge, checkMeeting, checkQuickAdd, checkNote, checkProject, checkStep, checkTask } from "../src/lib/crm/validate.ts";
+import { check as run, checkAutomation, checkActivity, checkContact, checkCredit, checkDocument, checkLine, checkNewDocument, checkPaid, checkPayment, checkReferral, checkReview, checkWelcome, checkFileLink, checkLeadUpdate, checkNewLead, checkNewProject, checkPhase, checkMerge, checkMeeting, checkQuickAdd, checkCarePlan, checkNote, checkProject, checkStep, checkTask } from "../src/lib/crm/validate.ts";
 
 let failed = 0;
 const check = (name, ok, detail) => {
@@ -55,6 +55,13 @@ check("meeting: a valid meeting passes", checkMeeting(mt).ok);
 check("meeting: date and time required, time must be HH:MM", !checkMeeting({ ...mt, on: "" }).ok && !checkMeeting({ ...mt, at: "" }).ok && !checkMeeting({ ...mt, at: "25:00" }).ok && !checkMeeting({ ...mt, at: "2pm" }).ok);
 check("meeting: kind, mode and length only from the lists", !checkMeeting({ ...mt, kind: "party" }).ok && !checkMeeting({ ...mt, mode: "fax" }).ok && !checkMeeting({ ...mt, minutes: "999" }).ok);
 check("meeting: link must be https", !checkMeeting({ ...mt, meet_link: "http://x.example" }).ok && checkMeeting({ ...mt, meet_link: "https://meet.example/x" }).ok);
+const cp = { covers: "Updates and backups", price: "50", currency: "USD", billing: "monthly", starts_on: "2027-01-13", ends_on: "", notes: "" };
+check("care plan: a valid new plan passes", checkCarePlan(cp, true).ok);
+check("care plan: covers, price, currency, billing and start are required", ["covers", "price", "currency", "billing", "starts_on"].every((k) => !checkCarePlan({ ...cp, [k]: "" }, true).ok));
+check("care plan: price above zero, billing only one-off or monthly", !checkCarePlan({ ...cp, price: "0" }, true).ok && !checkCarePlan({ ...cp, billing: "weekly" }, true).ok);
+check("care plan: end date not before start", !checkCarePlan({ ...cp, ends_on: "2027-01-01" }, true).ok && checkCarePlan({ ...cp, ends_on: "2028-01-13" }, true).ok);
+check("care plan: when changing, billing and start are ignored", (() => { const r = checkCarePlan({ ...cp, billing: "weekly", starts_on: "x" }, false); return r.ok && !("billing" in r.clean) && !("starts_on" in r.clean); })());
+check("care plan: unknown fields are dropped", !("client_id" in (checkCarePlan({ ...cp, client_id: "x" }, true).clean ?? {})));
 check("project details no longer take price or deadline", (() => { const r = checkProject({ name: "x", status: "active", price_amount: "5", due_on: "2027-01-01" }); return r.ok && !("price_amount" in r.clean) && !("due_on" in r.clean); })());
 check("unknown care period refused", !checkProject({ name: "x", status: "active", care_period: "1_year" }).ok);
 r = checkStep({ done: "true", meeting_mode: "chat" }, true);

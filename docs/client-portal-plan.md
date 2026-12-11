@@ -1,0 +1,69 @@
+# Client portal — plan (APPROVED 11 Dec 2026, not built yet)
+
+Written and approved 11 Dec 2026. Build order: care plans (step G) first, then this portal (P1–P7), then search (step H). Mockup with fake data: https://claude.ai/artifact/BvCP7nESz78YF2Y1Nc84tc (desktop + mobile, press Play).
+
+## Address and sign-in
+- **portal.walkflow.tech** (recommended, matches admin.walkflow.tech). Same Next.js app and server; the proxy sends that host to `/portal/*` only.
+- Sign-in by **email magic link** (Supabase `signInWithOtp`, `shouldCreateUser: false`). Only people Joshua invited can get a link. Same "same answer for every address" + rate limits as the admin login.
+- Portal and admin cookies are kept apart (host-only cookies), so a client session never reaches the admin, and the admin's owner check stays as it is.
+- Portal pages: `noindex`, no analytics, not in the sitemap.
+
+## What the client sees
+Home ("What's next" + project, money, next call, latest updates) · Project (phases, progress bars, shared steps, approve a phase) · Invoices (paid/due, PDF) · Files (shared links + handover docs) · Calls (next call, booking link, past calls) · Care & referrals (care plan, review request, referral link and credit).
+
+## Never shown
+Internal notes, project costs, margins, payment fees and method details, lead source, pipeline stage, reminders, alerts, automation, emails log, other clients. The portal never reads those tables at all.
+
+## Client journey
+1. Joshua converts the lead to a client (button), then clicks **Invite to portal** on the contact.
+2. Client gets an email "Your WALKFLOW project portal", opens portal.walkflow.tech, enters the email, clicks the sign-in link.
+3. Home shows one clear "What's next" (e.g. "Approve Phase 1").
+4. Client reads the shared proposal and clicks **Approve phase** then **Yes, I approve**. Recorded with name + time + the price/scope they saw. Joshua gets a Telegram alert and a Today item; he shares the deposit invoice.
+5. Client pays by transfer; Joshua marks it paid; portal shows Paid.
+6. During the build Joshua ticks shared steps, posts short updates and shares files. Progress bars move.
+7. Calls: next call with Join link; booking link for more (booked only when the calendar invite arrives).
+8. Review phase: preview link; feedback by email or call (no chat in v1).
+9. Handover: handover docs shared, final invoice; free support period starts.
+10. A few days after handover the **Leave a review** card appears (uses the existing `ask_review` step).
+11. Care plan card shows the plan, renewal and next payment (needs step G).
+12. Referral card: personal link, credit available, referred/pending counts.
+13. After the project the portal stays readable; Joshua can switch access off any time.
+
+## Database and security
+Rule: **clients never read `crm_` tables directly.** Tables stay owner-only. The portal calls a small set of `security definer` functions that look up "which client is this login" and return only allowed columns for that client.
+
+New migration (0030 or later, number decided at build time):
+- `crm_portal_access` — contact_id, client_id, email, invited_at, last_seen_at, active. One row per invited person.
+- `crm_portal_approvals` — phase_id, document_id, contact_id, approved_at, snapshot (price, deposit %, scope as shown). Never edited, never deleted.
+- `crm_portal_events` — sign-in, approval, invoice opened (for "last seen" on the client page). No IP, no form text.
+- `shared` (default **false**) added where missing: `crm_documents` (proposals/invoices), `crm_project_phases`, `crm_projects`. Already there: steps, meetings, files, activities.
+- Referral: `crm_clients.referral_code` (unique) + the contact form records `?ref=` into the lead (needed for the link to earn credit).
+- Functions (all check the caller's access row, active, client match): `portal_me`, `portal_home`, `portal_project`, `portal_invoices`, `portal_files`, `portal_meetings`, `portal_care`, `portal_referrals`, `portal_approve_phase`, `portal_touch`.
+- Invoice PDFs served through a portal route that checks ownership first, then a short-lived link.
+
+Admin side ("I choose per item what's shared"):
+- A **Share with client** switch on each phase, step, file, meeting, update and document; default off.
+- **Post update to client** box on the project page.
+- **Preview as client** button: shows exactly what that client sees.
+- Client page: portal access card (Invite / Resend / Switch off / Last seen).
+
+Checks before release:
+- New "client outsider" check: signed in as a test client, every `crm_` and blog-admin table returns 0 rows / is refused; portal functions return only that client's shared data; a second test client sees nothing of the first.
+- The existing outsider check (107) still passes.
+- Database tests (PGlite) for each function, including "not shared = not visible" and "other client = refused".
+
+Owner set-up steps (when built): DNS record for portal.walkflow.tech, certificate on the server, add the portal address to Supabase Auth redirect URLs, edit the sign-in email wording.
+
+## Build steps (each approved and released on its own)
+- **P1** Database: access table, approvals, events, `shared` columns, portal functions + client-outsider check. No screens.
+- **P2** Admin: share switches, Invite to portal, Preview as client, Post update.
+- **P3** Portal sign-in + Home + Project (read only) on portal.walkflow.tech.
+- **P4** Approve a phase (+ Telegram alert, Today item).
+- **P5** Invoices + Files + Calls.
+- **P6** Care, review and referral cards (care needs step G; referral link needs the referral code).
+- **P7** Live test with a test client email, then invite the first real client.
+
+## Owner decisions (11 Dec 2026)
+1. Address: **portal.walkflow.tech**.
+2. Client feedback: **by email or call first**; comments inside the portal later.
+3. Order: **care plans (G) → client portal → search (H)**.

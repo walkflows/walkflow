@@ -3,12 +3,13 @@ import { notFound } from "next/navigation";
 import { addFileLink, archiveClient, convertClient, deleteClient, removeFileLink, saveContact, updateClient } from "@/app/admin/(dashboard)/crm-actions";
 import { AdminPage } from "@/components/admin/AdminPage";
 import { ActionButton, ActionForm, Checkbox, Field } from "@/components/admin/crm/ActionForm";
+import { AddCarePlan, CarePlanList } from "@/components/admin/crm/care";
 import { AddMeeting } from "@/components/admin/crm/meetings";
 import { Badge, Card, MeetingList, Notes, Problem, Timeline } from "@/components/admin/crm/parts";
 import { adminBtn } from "@/components/admin/styles";
 import { requireAdmin } from "@/lib/admin/auth";
 import { isUuid } from "@/lib/blog/validate";
-import { getClient, getClientWork, getLists } from "@/lib/crm/data";
+import { getCare, getClient, getClientWork, getLists } from "@/lib/crm/data";
 import { day, money, plainDay } from "@/lib/crm/format";
 import type { Contact } from "@/lib/crm/types";
 
@@ -32,7 +33,8 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
   const { id } = await params;
   if (!isUuid(id)) notFound();
   // Projects and meetings are read separately, so the profile still opens before the step 4 database file is run.
-  const [lists, result, work] = await Promise.all([getLists(admin), getClient(admin, id), getClientWork(admin, id)]);
+  // Care plans too (step G), so the profile still opens before 0028 is run.
+  const [lists, result, work, care] = await Promise.all([getLists(admin), getClient(admin, id), getClientWork(admin, id), getCare(admin, { clientId: id })]);
   const problem = lists.problem ?? result.problem;
   if (problem || !lists.data) {
     return (
@@ -153,6 +155,12 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
                   </ul>
                 )}
               </Card>
+              {care.data && (
+                <Card title="Care plans" id="care">
+                  <CarePlanList plans={care.data.plans} today={care.data.today} currencies={currencies} showProject empty="No care plans yet." />
+                  <AddCarePlan to={{ clientId: client.id }} currencies={currencies} currency={client.currency} startsOn={care.data.today} />
+                </Card>
+              )}
               <Card title="Meetings">
                 <MeetingList meetings={work.data.meetings} empty="No meetings yet." />
                 <AddMeeting to={{ clientId: client.id }} />
