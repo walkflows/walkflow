@@ -25,6 +25,7 @@ import {
 import { AdminPage } from "@/components/admin/AdminPage";
 import { AddCarePlan, CarePlanList, dayAfter } from "@/components/admin/crm/care";
 import { AddMeeting } from "@/components/admin/crm/meetings";
+import { PortalSharing } from "@/components/admin/crm/portal";
 import {
   ActionButton,
   ActionForm,
@@ -54,6 +55,7 @@ import {
   getCare,
   getClientWork,
   getLists,
+  getPortalItems,
   getProject,
   getProjectMoney,
   getProjectPhases,
@@ -759,13 +761,15 @@ export default async function ProjectPage({
   const admin = await requireAdmin();
   const { id } = await params;
   if (!isUuid(id)) notFound();
-  const [lists, result, phaseResult, moneyResult, care] = await Promise.all([
+  const [lists, result, phaseResult, moneyResult, care, portal] = await Promise.all([
     getLists(admin),
     getProject(admin, id),
     getProjectPhases(admin, id),
     getProjectMoney(admin, id),
     // Step G: optional, so the page still opens before 0028 is run.
     getCare(admin, { projectId: id }),
+    // Client portal P2: optional, so the page still opens before 0030 is run.
+    getPortalItems(admin, id),
   ]);
   const work = result.data
     ? await getClientWork(admin, result.data.client.id)
@@ -1147,6 +1151,12 @@ export default async function ProjectPage({
                 currency={currency}
                 startsOn={dayAfter(project.care_ends_on) ?? now}
               />
+            </Card>
+          )}
+
+          {portal.data && (
+            <Card title="Client portal" id="portal">
+              <PortalSharing items={portal.data} previewHref={`/admin/clients/${portal.data.client_id}/preview`} />
             </Card>
           )}
         </div>

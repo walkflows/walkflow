@@ -403,3 +403,24 @@ export async function deleteCarePlan(id: string): Promise<CrmResult> {
 export async function takeCareFreeMonth(id: string): Promise<CrmResult> {
   return save([id], nothing, ({ db }) => db.rpc("crm_care_free_month", { p_id: id }));
 }
+
+/** Client portal P2: one "Share with client" switch. Nothing is shared unless Joshua turns it on. */
+const portalKinds = ["project", "phase", "step", "document", "file", "meeting", "update"] as const;
+
+export async function sharePortalItem(kind: (typeof portalKinds)[number], id: string, on: boolean): Promise<CrmResult> {
+  if (!portalKinds.includes(kind) || typeof on !== "boolean") return { ok: false, error: NOT_FOUND };
+  return save([id], nothing, ({ db }) => db.rpc("crm_portal_share", { p_kind: kind, p_id: id, p_on: on }));
+}
+
+/** A short update the client sees in their portal at once. */
+export async function postPortalUpdate(projectId: string, form: FormData): Promise<CrmResult> {
+  const text = String(form.get("text") ?? "").trim();
+  const checked: Checked = text.length >= 1 && text.length <= 1000 ? { ok: true, clean: { text } } : { ok: false, fieldErrors: { text: "Write an update of 1 to 1000 characters." } };
+  return save([projectId], checked, ({ db }, clean) => db.rpc("crm_portal_post_update", { p_project: projectId, p_text: clean.text }));
+}
+
+/** Give a contact portal access, or switch it off. Sign-in emails start in step P3. */
+export async function setPortalAccess(contactId: string, action: "invite" | "off"): Promise<CrmResult> {
+  if (action !== "invite" && action !== "off") return { ok: false, error: NOT_FOUND };
+  return save([contactId], nothing, ({ db }) => db.rpc("crm_portal_access_set", { p_contact: contactId, p_action: action }));
+}
