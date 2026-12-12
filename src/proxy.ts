@@ -1,11 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { redirectUrl, supabaseAnonKey, supabaseConfigured, supabaseUrl } from "@/lib/blog/config";
+import { portalRedirectUrl, redirectUrl, supabaseAnonKey, supabaseConfigured, supabaseUrl } from "@/lib/blog/config";
 import { loginCookieOptions } from "@/lib/supabase/cookie-options";
 
 /**
- * Runs only for /admin pages. It (1) refreshes the admin's login cookie, which Server Components cannot do,
- * and (2) sends anyone who is not signed in to the login page. This is a convenience check only: every admin
+ * Runs only for /admin and /portal pages. It (1) refreshes the login cookie, which Server Components cannot do,
+ * and (2) sends anyone who is not signed in to the matching login page (the dashboard's, or the client portal's). This is a convenience check only: every admin
  * page, action and API route checks the admin again on the server (src/lib/admin/auth.ts).
  */
 export async function proxy(request: NextRequest) {
@@ -25,11 +25,12 @@ export async function proxy(request: NextRequest) {
 
   const { data } = await supabase.auth.getUser();
   const path = request.nextUrl.pathname;
-  const open = path === "/admin/login" || path.startsWith("/admin/auth/");
+  const portal = path === "/portal" || path.startsWith("/portal/");
+  const open = portal ? path === "/portal/login" || path.startsWith("/portal/auth/") : path === "/admin/login" || path.startsWith("/admin/auth/");
   if (!data.user && !open) {
-    return NextResponse.redirect(redirectUrl("/admin/login", request.url));
+    return NextResponse.redirect(portal ? portalRedirectUrl("/portal/login", request.url) : redirectUrl("/admin/login", request.url));
   }
   return response;
 }
 
-export const config = { matcher: ["/admin/:path*"] };
+export const config = { matcher: ["/admin/:path*", "/portal/:path*"] };
