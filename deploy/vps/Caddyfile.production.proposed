@@ -15,6 +15,8 @@ walkflow.tech {
 	# The dashboard has its own address (the block below). Apply on the server with apply-admin-subdomain.sh.
 	@admin path /admin /admin/*
 	redir @admin https://admin.walkflow.tech{uri} 302
+	@portal path /portal /portal/*
+	redir @portal https://portal.walkflow.tech{uri} 302
 	@adminapi path /api/admin/*
 	respond @adminapi 404
 	# The app answers 413 itself for bodies over its own limits (8 KB enquiry, 2 KB chat). Caddy only guards against
@@ -61,6 +63,36 @@ Disallow: /
 		@root path /
 		redir @root /admin 302
 		@public not path /admin /admin/* /api/admin/* /_next/* *.ico *.png *.svg *.jpg *.jpeg *.webp *.woff2 *.webmanifest
+		redir @public https://walkflow.tech{uri} 302
+		reverse_proxy 127.0.0.1:3101 {
+			# Overwrite (never append) with the real connecting address; the app trusts only this header.
+			header_up X-WF-Client-IP {remote_host}
+			header_up -X-Forwarded-For
+			header_up -X-Real-IP
+		}
+	}
+}
+
+# The client portal. Only portal addresses are served here; public pages are sent back to walkflow.tech.
+# apply-portal-subdomain.sh appends this block to the live Caddyfile. Caddy gets and renews its certificate itself.
+portal.walkflow.tech {
+	header {
+		-Server
+		X-Robots-Tag "noindex, nofollow, noarchive"
+	}
+	request_body {
+		max_size 1MB
+	}
+	route {
+		@hugebody header_regexp Content-Length ^[0-9]{7,}$
+		respond @hugebody 413
+		@robots path /robots.txt
+		respond @robots "User-agent: *
+Disallow: /
+" 200
+		@root path /
+		redir @root /portal 302
+		@public not path /portal /portal/* /_next/* *.ico *.png *.svg *.jpg *.jpeg *.webp *.woff2 *.webmanifest
 		redir @public https://walkflow.tech{uri} 302
 		reverse_proxy 127.0.0.1:3101 {
 			# Overwrite (never append) with the real connecting address; the app trusts only this header.

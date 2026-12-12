@@ -51,3 +51,17 @@ export const adminOrigin = (): string => {
 
 /** Absolute URL for a dashboard redirect. In production it always uses the real dashboard address (never an internal host seen behind the proxy). */
 export const redirectUrl = (path: string, requestUrl: string): URL => new URL(path, process.env.NODE_ENV === "production" ? adminOrigin() : requestUrl);
+
+/**
+ * Where the client portal lives, e.g. https://portal.walkflow.tech (server-only setting PORTAL_SITE_URL).
+ * Unset in production = https://portal.walkflow.tech; unset elsewhere = the same address as the site, so localhost needs nothing extra.
+ */
+export const portalOrigin = (): string => {
+  const fromEnv = (process.env.PORTAL_SITE_URL ?? "").trim().replace(/\/+$/, "");
+  const usable = /^https?:\/\/[^\s/]+$/.test(fromEnv) && !(process.env.NODE_ENV === "production" && fromEnv.includes("localhost"));
+  if (usable) return fromEnv;
+  return process.env.NODE_ENV === "production" ? "https://portal.walkflow.tech" : siteOrigin();
+};
+
+/** Absolute URL for a portal redirect. In production it always uses the real portal address (never an internal host seen behind the proxy). */
+export const portalRedirectUrl = (path: string, requestUrl: string): URL => new URL(path, process.env.NODE_ENV === "production" ? portalOrigin() : requestUrl);
