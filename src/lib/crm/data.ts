@@ -1,5 +1,5 @@
 import type { AdminContext } from "@/lib/admin/auth";
-import type { BrevoSeen, CareView, LeadSubscription, MergePreview, ProjectPhases, SubscriberView } from "@/lib/crm/types";
+import type { PortalAccessRow, PortalItems, PortalPreview, BrevoSeen, CareView, LeadSubscription, MergePreview, ProjectPhases, SubscriberView } from "@/lib/crm/types";
 import type { ClientDetail, ClientMoney, DocumentDetail, MoneyView, ProjectMoney, ClientRow, ClientWork, LeadCounts, LeadDetail, LeadRow, Lists, Meeting, ProjectDetail, ProjectRow, TodayView, LeadReferral, ReferralView, Report, AutomationView, LeadEmails } from "./types";
 
 /**
@@ -76,3 +76,10 @@ export const getMergePreview = (admin: AdminContext, keep: string, other: string
 /** Step G: care plans, all (Money), one client's, or one project's. */
 export const getCare = (admin: AdminContext, scope: { clientId?: string; projectId?: string } = {}) =>
   read<CareView>(admin, "crm_care_view", { p_client: scope.clientId ?? null, p_project: scope.projectId ?? null });
+
+/** Client portal P2 (needs 0029 and 0030): shareable items of a project, a client's access list, and the client's-eye preview. */
+export const getPortalItems = (admin: AdminContext, projectId: string) => read<PortalItems | null>(admin, "crm_portal_items", { p_project: projectId });
+
+export const getPortalAccess = (admin: AdminContext, clientId: string) => read<PortalAccessRow[]>(admin, "crm_portal_access_list", { p_client: clientId });
+
+export const getPortalPreview = (admin: AdminContext, clientId: string) => read<PortalPreview | null>(admin, "crm_portal_preview", { p_client: clientId });

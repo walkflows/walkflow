@@ -5,11 +5,12 @@ import { AdminPage } from "@/components/admin/AdminPage";
 import { ActionButton, ActionForm, Checkbox, Field } from "@/components/admin/crm/ActionForm";
 import { AddCarePlan, CarePlanList } from "@/components/admin/crm/care";
 import { AddMeeting } from "@/components/admin/crm/meetings";
+import { PortalAccess } from "@/components/admin/crm/portal";
 import { Badge, Card, MeetingList, Notes, Problem, Timeline } from "@/components/admin/crm/parts";
 import { adminBtn } from "@/components/admin/styles";
 import { requireAdmin } from "@/lib/admin/auth";
 import { isUuid } from "@/lib/blog/validate";
-import { getCare, getClient, getClientWork, getLists } from "@/lib/crm/data";
+import { getCare, getClient, getClientWork, getLists, getPortalAccess } from "@/lib/crm/data";
 import { day, money, plainDay } from "@/lib/crm/format";
 import type { Contact } from "@/lib/crm/types";
 
@@ -34,7 +35,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
   if (!isUuid(id)) notFound();
   // Projects and meetings are read separately, so the profile still opens before the step 4 database file is run.
   // Care plans too (step G), so the profile still opens before 0028 is run.
-  const [lists, result, work, care] = await Promise.all([getLists(admin), getClient(admin, id), getClientWork(admin, id), getCare(admin, { clientId: id })]);
+  const [lists, result, work, care, portal] = await Promise.all([getLists(admin), getClient(admin, id), getClientWork(admin, id), getCare(admin, { clientId: id }), getPortalAccess(admin, id)]);
   const problem = lists.problem ?? result.problem;
   if (problem || !lists.data) {
     return (
@@ -166,6 +167,12 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
                 <AddMeeting to={{ clientId: client.id }} />
               </Card>
             </>
+          )}
+
+          {portal.data && (
+            <Card title="Client portal" id="portal">
+              <PortalAccess clientId={client.id} contacts={contacts} access={portal.data} />
+            </Card>
           )}
 
           <Card title="Files">

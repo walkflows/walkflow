@@ -320,3 +320,37 @@ export type CarePlan = {
   free_month_on: string | null;
 };
 export type CareView = { today: string; plans: CarePlan[]; monthly: { currency: string; amount: number; plans: number }[]; ending_soon: number };
+
+/** Client portal P2: everything on a project that can be shared, and each switch's state. */
+export type PortalItem = { id: string; shared: boolean };
+export type PortalItems = {
+  client_id: string;
+  project: { id: string; name: string; shared: boolean };
+  phases: (PortalItem & { number: number; name: string; status: string })[];
+  steps: (PortalItem & { title: string; done: boolean })[];
+  documents: (PortalItem & { kind: string; number: string; title: string; status: string })[];
+  files: (PortalItem & { label: string })[];
+  meetings: (PortalItem & { kind: string; status: string; starts_at: string | null })[];
+  updates: (PortalItem & { summary: string; occurred_at: string })[];
+  access: { email: string; active: boolean }[];
+};
+export type PortalAccessRow = { id: string; contact_id: string | null; email: string; name: string | null; active: boolean; invited_at: string; last_seen_at: string | null; approvals: number };
+/** What the client's portal returns (shape of the 0029 functions). */
+export type PortalPreview = {
+  home: {
+    client_name: string;
+    projects: { id: string; name: string; status: string; due_on: string | null }[];
+    next_action: { kind: string; project_name: string; phase_name: string } | null;
+    next_meeting: { kind: string; mode: string; starts_at: string; meet_link: string | null } | null;
+    invoices_due: number;
+    updates: { summary: string; occurred_at: string }[];
+  };
+  projects: {
+    project: { id: string; name: string; service: string | null; status: string; due_on: string | null };
+    phases: { id: string; number: number; name: string; scope: string | null; status: string; price_amount: number | null; currency: string | null; deposit_percent: number; approval: { approved_by: string; approved_at: string } | null; proposal: { number: string; title: string; total: number; currency: string; lines: { description: string; quantity: number; unit_price: number }[] } | null }[];
+    steps: { title: string; due_on: string | null; done: boolean }[];
+  }[];
+  invoices: { id: string; number: string; title: string; status: string; total: number; currency: string; due_on: string | null; paid_on: string | null }[];
+  files: { label: string; url: string }[];
+  meetings: { kind: string; mode: string; status: string; starts_at: string | null; meet_link: string | null }[];
+};
