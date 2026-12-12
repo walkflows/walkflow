@@ -1,4 +1,4 @@
-# Client portal — plan (APPROVED 11 Dec 2026, not built yet)
+# Client portal — plan (APPROVED 11 Dec 2026; P1 built 12 Dec 2026, not yet live)
 
 Written and approved 11 Dec 2026. Build order: care plans (step G) first, then this portal (P1–P7), then search (step H). Mockup with fake data: https://claude.ai/artifact/BvCP7nESz78YF2Y1Nc84tc (desktop + mobile, press Play).
 
@@ -67,3 +67,11 @@ Owner set-up steps (when built): DNS record for portal.walkflow.tech, certificat
 1. Address: **portal.walkflow.tech**.
 2. Client feedback: **by email or call first**; comments inside the portal later.
 3. Order: **care plans (G) → client portal → search (H)**.
+
+## P1 status (12 Dec 2026)
+Built and tested on the PC: `supabase/migrations/0029_crm_portal_foundations.sql`. **Not released: 0029 not run live.**
+- New: `crm_portal_access`, `crm_portal_approvals` (frozen, no foreign keys), `crm_portal_events`; `shared` (default off) on projects, phases and documents.
+- Client-callable: `portal_me`, `portal_home`, `portal_project`, `portal_invoices`, `portal_files`, `portal_meetings`, `portal_touch`, `portal_approve_phase`. Owner: `crm_portal_access_set` (invite/off), `crm_portal_access_list`.
+- Internal `crm_portal_*_work(client)` functions hold the "what may a client see" rules, so P2's "Preview as client" shows exactly the same data.
+- Left for later: care/referral functions and the referral code (P6); phase status change, Telegram alert and Today item on approval (P4); invoice-opened event (P5).
+- Tests: 56 checks in a throwaway database (two clients cannot see each other; unshared = invisible; approvals cannot be edited or deleted; strangers, the owner login and anon are refused) plus the old care-plan tests re-run with 0029. `scripts/check-crm-outsider.mjs` now also checks the 3 new tables and 10 new functions.

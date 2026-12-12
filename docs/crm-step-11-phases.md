@@ -10,7 +10,7 @@ Owner-approved plan (10 Dec 2026). Built and released one step at a time, each a
 | D | Next step button + progress bar; "Convert to client" becomes a button (no longer automatic on Won) | **Live** 10 Dec 2026 (PR #60; 0025 live, outsider check 105/105; owner checked the screens) |
 | E | Add client from off-site (lead + client + project + Phase 1 in one form); Today "Your next actions" | **Live** 10 Dec 2026 (PR #61; 0026 live, outsider check 106/106; server release retried after a flaky test; owner checked) |
 | F | Tidy-ups: menu groups, prospects tab, referral from lead, add meeting by hand, remove duplicates | **Live** 11 Dec 2026 (PR #62; 0027 live, outsider check 107/107; owner checked the screens) |
-| G | Care plans (see docs/crm-step-g-care-plans.md) | Built and tested on the PC. **Not released, 0028 not run live.** |
+| G | Care plans (see docs/crm-step-g-care-plans.md) | **Live** 11 Dec 2026 (PR #63; 0028 live, outsider check 115/115; owner checked the screens) |
 | Next | Client portal (docs/client-portal-plan.md), then search (step H) | Approved 11 Dec 2026, in that order |
 
 Owner decisions: deposit 50% / 50% by default, editable per phase from 0% (no deposit) to 100% (all upfront).
