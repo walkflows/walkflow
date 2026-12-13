@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ApprovePhase } from "@/components/portal/ApprovePhase";
+import { site } from "@/content/site";
 import { Icon, PortalCard, PortalShell, Pill, ProgressRing } from "@/components/portal/parts";
 import { isUuid } from "@/lib/blog/validate";
 import { day, money, plainDay } from "@/lib/crm/format";
@@ -54,7 +56,7 @@ export default async function PortalProjectPage({ params }: { params: Promise<{ 
               return (
                 <li key={ph.id}>
                   <a
-                    href={`#phase-${ph.number}`}
+                    href={`#phase-${ph.id}`}
                     className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors hover:border-orange-dark ${
                       state === "now" ? "border-orange bg-orange/15 text-ink" : state === "done" ? "border-green-200 bg-green-50 text-green-900" : "border-border bg-white text-muted"
                     }`}
@@ -78,7 +80,7 @@ export default async function PortalProjectPage({ params }: { params: Promise<{ 
             </PortalCard>
           ) : (
             phases.map((ph) => (
-              <div key={ph.id} id={`phase-${ph.number}`} className="scroll-mt-4">
+              <div key={ph.id} id={`phase-${ph.id}`} className="scroll-mt-4">
                 <PortalCard title={`Phase ${ph.number}: ${ph.name}`} icon={DONE.has(ph.status) ? "check" : "spark"}>
                   <p className="flex flex-wrap items-center gap-2">
                     <Pill tone={ph.status === "delivered" || ph.status === "approved" ? "good" : ph.status === "proposal" || ph.status === "review" ? "attention" : "neutral"}>{phaseLabel(ph.status)}</Pill>
@@ -112,13 +114,23 @@ export default async function PortalProjectPage({ params }: { params: Promise<{ 
                     </details>
                   )}
                   {ph.approval ? (
-                    <p className="mt-3 text-sm text-ink">
-                      Approved by {ph.approval.approved_by} on {day(ph.approval.approved_at)}.
+                    <p role="status" className="mt-4 flex gap-2.5 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-900">
+                      <Icon name="check" className="mt-0.5 h-4 w-4 flex-none" />
+                      <span>
+                        <strong>Approved</strong> by {ph.approval.approved_by} on {day(ph.approval.approved_at)}.
+                        {ph.deposit_percent > 0 && ph.status === "approved" ? " Joshua will send the deposit invoice next." : ""}
+                      </span>
                     </p>
-                  ) : ph.status === "proposal" ? (
-                    <p className="mt-3 rounded-xl border border-orange/40 bg-orange/10 px-4 py-3 text-sm text-ink">
-                      <strong>Your turn.</strong> Approving online is coming soon. For now, Joshua will go through it with you by email or on a call.
-                    </p>
+                  ) : ph.status === "proposal" && ph.proposal?.status === "sent" ? (
+                    <ApprovePhase
+                      projectId={project.id}
+                      phaseId={ph.id}
+                      documentId={ph.proposal.id}
+                      phaseName={`Phase ${ph.number}: ${ph.name}`}
+                      priceText={ph.price_amount != null && ph.currency ? money(ph.price_amount, ph.currency) : null}
+                      depositText={ph.deposit_percent > 0 ? `${ph.deposit_percent}% deposit to start` : null}
+                      questionHref={`mailto:${site.contact.email}?subject=${encodeURIComponent(`Question about ${project.name}, Phase ${ph.number}`)}`}
+                    />
                   ) : null}
                 </PortalCard>
               </div>
