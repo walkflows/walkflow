@@ -34,3 +34,20 @@ const PHASE_HELP: Record<string, string> = {
   cancelled: "This part is no longer going ahead.",
 };
 export const phaseHelp = (status: string): string => PHASE_HELP[status] ?? "";
+
+/** One invoice as the portal list shows it, and one opened in full (no payment method, no fees: the database never returns them). */
+export type PortalInvoiceRow = PortalPreview["invoices"][number];
+export type PortalInvoice = {
+  id: string; number: string; title: string; status: string; total: number; currency: string; due_on: string | null; sent_at: string | null;
+  paid_amount: number; balance: number; paid_on: string | null; intro: string | null; terms: string | null; project_name: string | null;
+  lines: { description: string; quantity: number; unit_price: number }[];
+};
+export type PortalFile = PortalPreview["files"][number] & { added_at?: string | null };
+export type PortalMeeting = PortalPreview["meetings"][number] & { ends_at?: string | null };
+
+/** "Paid", "Overdue" or "Waiting for payment": plain words for a client. `today` is a YYYY-MM-DD date in Lagos time. */
+export function invoiceState(status: string, dueOn: string | null, today: string): { label: string; tone: "good" | "attention" | "neutral" } {
+  if (status === "paid") return { label: "Paid", tone: "good" };
+  if (dueOn && dueOn < today) return { label: "Overdue", tone: "attention" };
+  return { label: "Waiting for payment", tone: "neutral" };
+}

@@ -138,7 +138,7 @@ export function PortalSharing({ items, previewHref }: { items: PortalItems; prev
 export function PortalAccess({ clientId, contacts, access }: { clientId: string; contacts: Contact[]; access: PortalAccessRow[] }) {
   return (
     <div className="grid gap-3">
-      <p className="text-sm text-muted">Only people listed here can use the portal, and only for this client. Sign-in emails are added in the next build step, so access is recorded but nobody can sign in yet.</p>
+      <p className="text-sm text-muted">Only people listed here can use the portal, and only for this client. A person can sign in only when you have also added the same email under Supabase, Authentication, Users.</p>
       <ul className="divide-y divide-border">
         {contacts.map((c) => {
           const a = access.find((x) => x.contact_id === c.id);
@@ -151,6 +151,7 @@ export function PortalAccess({ clientId, contacts, access }: { clientId: string;
                   · {c.email ?? "no email"}
                   {a ? (a.active ? " · access on" : " · access off") : ""}
                   {a?.last_seen_at ? ` · last seen ${day(a.last_seen_at)}` : ""}
+                  {a?.last_invoice_open_at ? ` · opened an invoice ${day(a.last_invoice_open_at)}` : ""}
                   {a && a.approvals > 0 ? ` · ${a.approvals} approval${a.approvals === 1 ? "" : "s"}` : ""}
                 </span>
               </span>

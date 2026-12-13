@@ -26,7 +26,7 @@ export default async function PortalProjectPage({ params }: { params: Promise<{ 
   const finished = steps.filter((s) => s.done);
 
   return (
-    <PortalShell me={me}>
+    <PortalShell me={me} active="home">
       <Link href="/portal" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-orange-dark underline underline-offset-2">
         <span aria-hidden="true">←</span> Back to your portal
       </Link>
