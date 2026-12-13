@@ -340,14 +340,14 @@ export type PortalPreview = {
   home: {
     client_name: string;
     projects: { id: string; name: string; status: string; due_on: string | null }[];
-    next_action: { kind: string; project_name: string; phase_name: string } | null;
+    next_action: { kind: string; project_id: string; project_name: string; phase_id: string; phase_name: string; document_id: string } | null;
     next_meeting: { kind: string; mode: string; starts_at: string; meet_link: string | null } | null;
     invoices_due: number;
     updates: { summary: string; occurred_at: string }[];
   };
   projects: {
     project: { id: string; name: string; service: string | null; status: string; due_on: string | null };
-    phases: { id: string; number: number; name: string; scope: string | null; status: string; price_amount: number | null; currency: string | null; deposit_percent: number; approval: { approved_by: string; approved_at: string } | null; proposal: { number: string; title: string; total: number; currency: string; lines: { description: string; quantity: number; unit_price: number }[] } | null }[];
+    phases: { id: string; number: number; name: string; scope: string | null; status: string; price_amount: number | null; currency: string | null; deposit_percent: number; approval: { approved_by: string; approved_at: string } | null; proposal: { id: string; number: string; title: string; status: string; valid_until: string | null; total: number; currency: string; lines: { description: string; quantity: number; unit_price: number }[] } | null }[];
     steps: { title: string; due_on: string | null; done: boolean }[];
   }[];
   invoices: { id: string; number: string; title: string; status: string; total: number; currency: string; due_on: string | null; paid_on: string | null }[];

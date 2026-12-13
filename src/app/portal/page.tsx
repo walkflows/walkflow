@@ -63,10 +63,20 @@ export default async function PortalHomePage() {
               <PortalCard title="What's next" icon="next" className="border-l-4 border-l-orange">
                 {home.next_action ? (
                   <p className="text-ink">
-                    <strong>Your approval is needed</strong> on {home.next_action.phase_name} of {home.next_action.project_name}. Approving online is coming soon. For now, Joshua will go through it with you by email or on a call.
+                    <strong>Your approval is needed</strong> on {home.next_action.phase_name} of {home.next_action.project_name}. Have a look at the proposal and approve it when you are happy to go ahead.
                   </p>
                 ) : (
                   <p className="text-muted">You are all caught up. We will let you know here and by email when we need something from you.</p>
+                )}
+                {home.next_action && (
+                  <p className="mt-4">
+                    <Link
+                      href={`/portal/projects/${home.next_action.project_id}#phase-${home.next_action.phase_id}`}
+                      className="inline-flex min-h-11 items-center rounded-full bg-orange px-5 text-sm font-semibold text-ink transition-colors hover:bg-orange-hover"
+                    >
+                      Review and approve
+                    </Link>
+                  </p>
                 )}
                 {home.next_meeting && safeLink(home.next_meeting.meet_link) && (
                   <p className="mt-4">
