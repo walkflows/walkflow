@@ -809,6 +809,9 @@ export default async function ProjectPage({
   const currency = totals.currency ?? project.currency;
   const current =
     phases.find((f) => !closed(f.status)) ?? phases[phases.length - 1];
+  // The newest phase that is still open starts expanded, so its offer guide is the first thing you see.
+  const focus =
+    [...phases].reverse().find((f) => !closed(f.status)) ?? phases[phases.length - 1];
   const loose = {
     payments: payments.filter((p) => !p.phase_id),
     documents: documents.filter((d) => !d.phase_id),
@@ -1001,7 +1004,7 @@ export default async function ProjectPage({
                   currencies={currencies}
                   now={now}
                   newest={i === phases.length - 1}
-                  open={f.id === current?.id}
+                  open={f.id === current?.id || f.id === focus?.id}
                 />
               ))}
             </ol>
