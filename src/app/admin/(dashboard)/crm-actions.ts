@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { getAdmin, type AdminContext } from "@/lib/admin/auth";
 import { isUuid } from "@/lib/blog/validate";
+import { portalOrigin } from "@/lib/blog/config";
+import { emailClient, type OfferEmailKind, type Person } from "@/lib/crm/offer-email";
 import {
   checkActivity,
   checkCarePlan,
@@ -423,4 +425,66 @@ export async function postPortalUpdate(projectId: string, form: FormData): Promi
 export async function setPortalAccess(contactId: string, action: "invite" | "off"): Promise<CrmResult> {
   if (action !== "invite" && action !== "off") return { ok: false, error: NOT_FOUND };
   return save([contactId], nothing, ({ db }) => db.rpc("crm_portal_access_set", { p_contact: contactId, p_action: action }));
+}
+
+/**
+ * The "Prepare offer" flow. Each step is one database function that does everything or nothing. Sending an email
+ * happens only after that succeeds, and a failed email never undoes the send: it is reported on its own.
+ */
+export type OfferResult = { ok: true; message: string; href?: string } | { ok: false; error: string };
+
+async function offer(
+  phaseId: string,
+  work: (admin: AdminContext) => PromiseLike<{ data: unknown; error: unknown }>,
+  done: (data: unknown) => Promise<{ message: string; href?: string }> | { message: string; href?: string },
+): Promise<OfferResult> {
+  const admin = await getAdmin();
+  if (!admin) return { ok: false, error: NOT_ALLOWED };
+  if (!isUuid(phaseId)) return { ok: false, error: NOT_FOUND };
+  const { data, error } = await work(admin);
+  if (error) {
+    const { code, message } = error as { code?: string; message?: string };
+    return { ok: false, error: code === "P0001" && message ? message : DB_ERROR };
+  }
+  if (data === false || data === null) return { ok: false, error: NOT_FOUND };
+  revalidatePath("/admin", "layout");
+  return { ok: true, ...(await done(data)) };
+}
+
+type Sent = { id: string; number: string; project_name: string; people: Person[] };
+
+async function emailLine(kind: OfferEmailKind, alsoEmail: boolean, sent: Sent, what: string): Promise<string> {
+  if (!alsoEmail) return `${what} sent in the portal. No email was sent, as you chose.`;
+  const outcome = await emailClient(kind, sent.people ?? [], sent.project_name, portalOrigin());
+  if (outcome === "sent") return `${what} sent, and the client has been emailed.`;
+  if (outcome === "no-recipient") return `${what} sent, but nobody has portal access yet, so no email went out. Give portal access under Client portal, then email them yourself.`;
+  if (outcome === "not-configured") return `${what} sent, but email is not set up on the server, so no email went out. Tell the client yourself.`;
+  return `${what} sent, but the email could not be delivered. Tell the client yourself.`;
+}
+
+const text = (form: FormData, key: string, max: number) => String(form.get(key) ?? "").trim().slice(0, max);
+
+/** Steps 1 and 2: scope, price and deposit saved on the phase; the draft proposal made from them. */
+export async function prepareOffer(phaseId: string, form: FormData): Promise<OfferResult> {
+  const details = { scope: text(form, "scope", 5001), price_amount: text(form, "price_amount", 20), currency: text(form, "currency", 3), deposit_percent: text(form, "deposit_percent", 4), valid_until: text(form, "valid_until", 10) };
+  return offer(phaseId, ({ db }) => db.rpc("crm_offer_prepare", { p_phase: phaseId, p: details }), () => ({ message: "The proposal is ready as a draft. The client cannot see it yet." }));
+}
+
+/** Step 4: send the proposal and share project, phase and proposal in one go; optionally email the client. */
+export async function sendOffer(phaseId: string, alsoEmail: boolean): Promise<OfferResult> {
+  return offer(phaseId, ({ db }) => db.rpc("crm_offer_send", { p_phase: phaseId }), async (data) => ({ message: await emailLine("offer", alsoEmail === true, data as Sent, "The offer was") }));
+}
+
+/** After approval: the contract made from the phase and recorded as sent. The portal has no contract page, so it opens for you to print or send. */
+export async function createContract(phaseId: string): Promise<OfferResult> {
+  return offer(phaseId, ({ db }) => db.rpc("crm_offer_contract", { p_phase: phaseId }), (data) => ({ message: "The contract is made and marked as sent. Print or send it from its page, then mark it signed.", href: `/admin/money/documents/${(data as { id: string }).id}` }));
+}
+
+export async function sendPhaseInvoice(phaseId: string, kind: "deposit" | "final", alsoEmail: boolean): Promise<OfferResult> {
+  if (kind !== "deposit" && kind !== "final") return { ok: false, error: NOT_FOUND };
+  return offer(phaseId, ({ db }) => db.rpc("crm_offer_invoice", { p_phase: phaseId, p_kind: kind }), async (data) => ({ message: await emailLine("invoice", alsoEmail === true, data as Sent, kind === "deposit" ? "The deposit invoice was" : "The final invoice was") }));
+}
+
+export async function startPhaseWork(phaseId: string): Promise<OfferResult> {
+  return offer(phaseId, ({ db }) => db.rpc("crm_offer_start", { p_phase: phaseId }), () => ({ message: "Marked as in progress." }));
 }
