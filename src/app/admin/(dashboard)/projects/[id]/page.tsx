@@ -25,6 +25,7 @@ import {
 import { AdminPage } from "@/components/admin/AdminPage";
 import { AddCarePlan, CarePlanList, dayAfter } from "@/components/admin/crm/care";
 import { AddMeeting } from "@/components/admin/crm/meetings";
+import { PhaseOffer } from "@/components/admin/crm/offer";
 import { PortalSharing } from "@/components/admin/crm/portal";
 import {
   ActionButton,
@@ -624,6 +625,10 @@ function PhaseCard(props: {
               {phase.scope}
             </p>
           )}
+          {phase.status !== "cancelled" && (
+            <PhaseOffer phase={phase} steps={steps} payments={payments} documents={documents} currencies={currencies} />
+          )}
+
           <Figures
             items={[
               [
@@ -690,11 +695,16 @@ function PhaseCard(props: {
               documents={documents}
               empty="None for this phase yet."
             />
-            <div className="mt-3">
-              <NewDocumentLinks
-                query={`project=${projectId}&phase=${phase.id}`}
-              />
-            </div>
+            <details className="mt-3 rounded-xl border border-border">
+              <summary className="min-h-12 cursor-pointer px-3 py-3 text-sm font-semibold text-orange-dark">
+                Advanced: make a proposal, contract or invoice by hand
+              </summary>
+              <div className="border-t border-border p-3">
+                <NewDocumentLinks
+                  query={`project=${projectId}&phase=${phase.id}`}
+                />
+              </div>
+            </details>
           </section>
 
           <details className="rounded-xl border border-border">

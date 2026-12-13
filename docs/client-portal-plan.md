@@ -116,3 +116,10 @@ Built and tested on the PC, **not released; 0033 not run live.** `supabase/migra
 - **Calls:** "Choose a time" now uses the **booking page link already in your CRM automation settings** (`portal_booking`, https only), so `PORTAL_BOOKING_URL` was removed.
 - NOT built (needs an owner decision): a personal tracked referral link. It would need a referral code column, the public contact form capturing `?ref=`, and a change to the live enquiry flow and the n8n workflow.
 - Tests: run33 30 checks (own records only; notes and referred names never shown; unshared project hidden; declined review hidden; balance = earned minus used; booking link https only; strangers, the owner login and other clients refused; preview equals the client's own); run28-32 re-run with 0033. `check-crm-outsider.mjs` now also checks the 7 new functions (expect 145 after release).
+
+## Offer flow ("Prepare offer"), built 13 Dec 2026, not yet released
+- Each phase now starts with a guide: status strip (Draft, Offer sent, Approved, Deposit paid, In progress, Delivered, Paid), a "What happens next" box, and one button at a time.
+- Steps: 1 scope/price/deposit, 2 proposal made, 3 preview, 4 Send (shares project, phase and proposal together; "Also email the client" is ticked by default). Then: Create contract, Deposit invoice, Start work, Mark delivered, Final invoice (price minus deposit). Old buttons are under "Advanced".
+- Database: `supabase/migrations/0034_crm_offer_flow.sql` (6 owner-only functions, no table changes). Email: `src/lib/crm/offer-email.ts` (Brevo, same BREVO_API_KEY and BREVO_SENDER_EMAIL as the pop-up; link and project name only).
+- Honest limits: the portal has no contract page (the contract is recorded as sent and opened for you to print or send); the preview in step 3 is a simple stand-in because a draft is invisible to the client by design.
+- Tests: throwaway-database run (56 checks), `scripts/test-offer-email.mjs`, `scripts/test-offer-state.mjs`.
