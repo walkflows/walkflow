@@ -25,7 +25,7 @@ import {
 import { AdminPage } from "@/components/admin/AdminPage";
 import { AddCarePlan, CarePlanList, dayAfter } from "@/components/admin/crm/care";
 import { AddMeeting } from "@/components/admin/crm/meetings";
-import { PhaseOffer } from "@/components/admin/crm/offer";
+import { OrderPanel } from "@/components/admin/crm/order";
 import { PortalSharing } from "@/components/admin/crm/portal";
 import {
   ActionButton,
@@ -62,6 +62,7 @@ import {
   getProjectPhases,
 } from "@/lib/crm/data";
 import { dateValue, day, money, plainDay, today } from "@/lib/crm/format";
+import { orderName, orderState } from "@/lib/crm/order";
 import type {
   DocumentRow,
   Payment,
@@ -306,18 +307,18 @@ const stepGuide: Record<
     link: "contract",
   },
   deposit: {
-    hint: "When the deposit arrives, record it as paid in this phase’s payments: this step then ticks itself.",
+    hint: "When the deposit arrives, record it as paid in this order’s payments: this step then ticks itself.",
     link: "phase",
   },
   access_files: {
     hint: "Collect the access and files you need. Never store passwords in the CRM.",
   },
-  build: { hint: "Build the work for this phase." },
+  build: { hint: "Build the work for this order." },
   review: { hint: "Walk the client through the work on a call." },
   changes: { hint: "Make the changes agreed in the review." },
-  final_approval: { hint: "Get the client’s final OK for this phase." },
+  final_approval: { hint: "Get the client’s final OK for this order." },
   final_payment: {
-    hint: "When the final payment arrives, record it as paid in this phase’s payments: this step then ticks itself.",
+    hint: "When the final payment arrives, record it as paid in this order’s payments: this step then ticks itself.",
     link: "phase",
   },
   handover: {
@@ -360,7 +361,7 @@ function NextStep({
           label: `New ${guide.link}`,
         }
       : guide?.link === "phase" && phase
-        ? { href: `#phase-${phase.id}`, label: `Open ${phase.name}` }
+        ? { href: `#phase-${phase.id}`, label: `Open ${orderName(phase)}` }
         : guide?.link === "review"
           ? { href: "#review", label: "Open the Review card" }
           : guide?.link === "care"
@@ -478,12 +479,12 @@ function PhaseFields({
     <>
       <Field
         name="name"
-        label={phase ? "Phase name" : "Phase name (optional)"}
+        label={phase ? "Order name" : "Order name (optional)"}
         required={!!phase}
         maxLength={200}
         defaultValue={phase?.name}
         help={
-          phase ? undefined : "Leave empty for “Phase 2”, “Phase 3” and so on."
+          phase ? undefined : "Leave empty for “Order 2”, “Order 3” and so on."
         }
       />
       <Field
@@ -501,7 +502,7 @@ function PhaseFields({
           { value: "", label: "Not set" },
           ...currencyOptions(currencies).slice(1),
         ]}
-        help="All phases of a project use one currency."
+        help="All orders of a project use one currency."
       />
       <Field
         name="deposit_percent"
@@ -526,7 +527,7 @@ function PhaseFields({
       />
       <Field
         name="scope"
-        label="Scope (what this phase covers)"
+        label="What is included"
         rows={3}
         maxLength={5000}
         defaultValue={phase?.scope}
@@ -591,11 +592,11 @@ function PhaseCard(props: {
         <summary className="flex min-h-14 cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
           <span className="min-w-0 flex-1">
             <span className="block break-words font-semibold text-ink">
-              {phase.name}
+              {orderName(phase)}
               {phase.name !== `Phase ${phase.number}` && (
                 <span className="font-normal text-muted">
                   {" "}
-                  · Phase {phase.number}
+                  · Order {phase.number}
                 </span>
               )}
             </span>
@@ -620,15 +621,25 @@ function PhaseCard(props: {
           </Badge>
         </summary>
         <div className="grid gap-5 border-t border-border p-4">
-          {phase.scope && (
+          {phase.scope && orderState(phase, steps, payments, documents).stage >= 1 && (
             <p className="whitespace-pre-line break-words text-sm text-ink">
               {phase.scope}
             </p>
           )}
-          {phase.status !== "cancelled" && (
-            <PhaseOffer phase={phase} steps={steps} payments={payments} documents={documents} currencies={currencies} />
-          )}
+          <OrderPanel
+            phase={phase}
+            steps={steps}
+            payments={payments}
+            documents={documents}
+            currencies={currencies}
+            today={now}
+          />
 
+          <details className="rounded-xl border border-border">
+            <summary className="min-h-12 cursor-pointer px-3 py-3 text-sm font-semibold text-orange-dark">
+              Advanced: steps, payments, documents and settings for this order
+            </summary>
+            <div className="grid gap-5 border-t border-border p-3">
           <Figures
             items={[
               [
@@ -661,7 +672,7 @@ function PhaseCard(props: {
               payments={payments}
               today={now}
               currencies={currencies}
-              empty="No payments listed for this phase yet."
+              empty="No payments listed for this order yet."
             />
             {!planned &&
               phase.price_amount !== null &&
@@ -673,7 +684,7 @@ function PhaseCard(props: {
                     className={adminBtn.primary}
                   />
                   <p className="mt-2 text-xs text-muted">
-                    The deposit is due in 7 days, the rest on this phase’s
+                    The deposit is due in 7 days, the rest on this order’s
                     deadline. You can change both afterwards.
                   </p>
                 </div>
@@ -693,7 +704,7 @@ function PhaseCard(props: {
             </h3>
             <DocumentList
               documents={documents}
-              empty="None for this phase yet."
+              empty="None for this order yet."
             />
             <details className="mt-3 rounded-xl border border-border">
               <summary className="min-h-12 cursor-pointer px-3 py-3 text-sm font-semibold text-orange-dark">
@@ -709,13 +720,13 @@ function PhaseCard(props: {
 
           <details className="rounded-xl border border-border">
             <summary className="min-h-12 cursor-pointer px-3 py-3 text-sm font-semibold text-ink">
-              Change this phase
+              Change this order
             </summary>
             <div className="border-t border-border p-3">
               <ActionForm
                 key={JSON.stringify(phase)}
                 action={savePhase.bind(null, phase.id)}
-                submitLabel="Save phase"
+                submitLabel="Save order"
                 tone="dark"
                 className="grid gap-3 sm:grid-cols-2"
               >
@@ -729,7 +740,7 @@ function PhaseCard(props: {
                 {closed(phase.status) ? (
                   <ActionButton
                     action={setPhase.bind(null, phase.id, "reopen")}
-                    label="Reopen phase"
+                    label="Reopen order"
                   />
                 ) : (
                   <>
@@ -741,7 +752,7 @@ function PhaseCard(props: {
                     />
                     <ActionButton
                       action={setPhase.bind(null, phase.id, "cancelled")}
-                      label="Cancel phase"
+                      label="Cancel order"
                       confirm={`Cancel ${phase.name}? Its price leaves the project total. You can reopen it.`}
                     />
                   </>
@@ -749,12 +760,14 @@ function PhaseCard(props: {
                 {newest && phase.number > 1 && (
                   <ActionButton
                     action={deletePhase.bind(null, phase.id)}
-                    label="Remove phase"
+                    label="Remove order"
                     className={adminBtn.danger}
                     confirm={`Remove ${phase.name}? Only possible while nothing is recorded in it.`}
                   />
                 )}
               </div>
+            </div>
+          </details>
             </div>
           </details>
         </div>
@@ -855,12 +868,12 @@ export default async function ProjectPage({
       title={project.name}
       description={[
         client.name,
-        phases.length === 1 ? "1 phase" : `${phases.length} phases`,
+        phases.length === 1 ? "1 order" : `${phases.length} orders`,
         project.merged_into
           ? "merged"
           : current && !closed(current.status)
             ? `${current.name}: ${phaseStatusName[current.status].toLowerCase()}`
-            : "all phases closed",
+            : "all orders closed",
         `${done} of ${counted.length} steps done`,
         project.care_ends_on
           ? `care period ends ${plainDay(project.care_ends_on)}`
@@ -953,7 +966,7 @@ export default async function ProjectPage({
               [
                 "Total value",
                 totals.value,
-                "All phases that are not cancelled",
+                "All orders that are not cancelled",
               ],
               ["Paid", totals.paid, "Recorded as received"],
               [
@@ -987,10 +1000,10 @@ export default async function ProjectPage({
 
       <div className="grid items-start gap-5 xl:grid-cols-2">
         <div className="grid min-w-0 gap-5">
-          <Card title="Phases">
+          <Card title="Orders">
             <p className="mb-3 text-sm text-muted">
-              Each phase has its own scope, price, approval, payments and
-              invoices. Add a phase whenever the client approves more work.
+              Each order is one thing the client buys, with its own price, payment
+              plan and invoices. Add a new order when the client wants more work.
             </p>
             <ol className="space-y-3">
               {phases.map((f, i) => (
@@ -1011,12 +1024,12 @@ export default async function ProjectPage({
             {!project.merged_into && (
               <details className="mt-4 rounded-2xl border border-dashed border-border">
                 <summary className="min-h-12 cursor-pointer px-4 py-3 text-sm font-semibold text-ink">
-                  + Add phase {phases.length + 1}
+                  + Add new order
                 </summary>
                 <div className="border-t border-border p-4">
                   <ActionForm
                     action={addPhase.bind(null, project.id)}
-                    submitLabel={`Add phase ${phases.length + 1}`}
+                    submitLabel="Add order"
                     resetOnSuccess
                     className="grid gap-3 sm:grid-cols-2"
                   >
@@ -1028,7 +1041,7 @@ export default async function ProjectPage({
           </Card>
 
           {(loose.payments.length > 0 || loose.documents.length > 0) && (
-            <Card title="Not in a phase">
+            <Card title="Not in an order">
               <p className="mb-3 text-sm text-muted">
                 These money records belong to the project but to no phase.
               </p>
@@ -1304,7 +1317,7 @@ export default async function ProjectPage({
               {project.price_amount !== null
                 ? money(project.price_amount, project.currency)
                 : "not set"}
-              ), the deadline is the latest phase deadline (
+              ), the deadline is the latest order deadline (
               {project.due_on ? plainDay(project.due_on) : "not set"}).
             </p>
             <div className="mt-5 flex flex-wrap gap-3 border-t border-border pt-4">

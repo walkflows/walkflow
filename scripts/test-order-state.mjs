@@ -1,0 +1,37 @@
+// Order status, milestones and payment-plan rules. No database needed.
+//   node --experimental-strip-types scripts/test-order-state.mjs
+import { orderState, milestoneAction, orderHelp, presetRows, planProblem, orderName, ORDER_STAGES } from "../src/lib/crm/order.ts";
+let pass = 0, fail = 0;
+const check = (w, ok) => { ok ? pass++ : fail++; console.log(`${ok ? "PASS" : "FAIL"} ${w}`); };
+const S = (...k) => k.map((key) => ({ step_key: key, done_at: "2026-12-01" }));
+const ph = (o = {}) => ({ status: "planned", deposit_percent: 50, ...o });
+const pay = (kind, o = {}) => ({ id: kind + (o.milestone_pos ?? ""), kind, phase_id: "p", amount: 100, document_id: null, paid_on: null, work_done_at: null, milestone_pos: null, created_at: "2026-12-01", ...o });
+const st = (phase, steps, pays = [], docs = []) => orderState(phase, steps, pays, docs);
+check("six status names", ORDER_STAGES.join("|") === "Draft|Offer sent|Accepted|In progress|Delivered|Paid");
+check("Phase N shown as Order N, typed names kept", orderName({ name: "Phase 3", number: 3 }) === "Order 3" && orderName({ name: "Website build", number: 1 }) === "Website build" && orderName({ name: "Phase 3 extra", number: 3 }) === "Phase 3 extra");
+check("new order: Draft, plan", st(ph(), []).stage === 0 && st(ph(), []).next === "plan");
+check("offer sent: waiting", st(ph({ status: "proposal" }), S("proposal_sent")).stage === 1 && st(ph(), S("proposal_sent")).next === "wait_offer");
+check("draft proposal found", st(ph(), [], [], [{ kind: "proposal", status: "draft", id: "d", created_at: "2026-12-02" }]).draftProposal?.id === "d");
+check("accepted, no milestones: plan again", st(ph(), S("proposal_sent", "accepted")).stage === 2 && st(ph(), S("accepted")).next === "plan");
+const two = [pay("deposit", { milestone_pos: 1, milestone_name: "First", milestone_due: "acceptance" }), pay("final", { milestone_pos: 2, milestone_name: "Final", milestone_due: "delivery" })];
+const a = st(ph(), S("accepted"), two);
+check("accepted with milestones: first needs an invoice", a.stage === 2 && a.next === "milestone" && a.activeIndex === 0 && milestoneAction(a.milestones[0]).label === "Send invoice");
+check("first milestone is 'started', later 'done'", milestoneAction(st(ph(), S("accepted"), [pay("deposit", { milestone_pos: 1, document_id: "i", paid_on: "x" }), two[1]]).milestones[0]).label === "Mark work started");
+const mid = [pay("deposit", { milestone_pos: 1, document_id: "i", paid_on: "x", work_done_at: "y" }), pay("final", { milestone_pos: 2, document_id: "j" })];
+const b = st(ph(), S("accepted"), mid);
+check("milestone 1 complete, 2 invoiced = In progress, next Record payment", b.stage === 3 && b.activeIndex === 1 && milestoneAction(b.milestones[1]).label === "Record payment");
+const c = st(ph(), S("accepted"), [{ ...mid[0] }, { ...mid[1], paid_on: "x" }]);
+check("paid, work not done: Mark work done", milestoneAction(c.milestones[1]).label === "Mark work done");
+const d = st(ph({ status: "delivered" }), S("accepted"), mid.map((m) => ({ ...m, paid_on: "x", work_done_at: "y", document_id: "z" })));
+check("everything done and paid = Paid, nothing next", d.stage === 5 && d.next === "none");
+check("care payments are not milestones", st(ph(), S("accepted"), [pay("care", { phase_id: null }), ...two]).milestones.length === 2);
+check("legacy payments (no names) get kind names and order", (() => { const l = st(ph(), S("accepted"), [pay("final"), pay("deposit")]); return l.milestones.map((m) => m.name).join() === "First payment,Final payment" && l.milestones[0].started; })());
+check("cancelled = closed", st(ph({ status: "cancelled" }), S("accepted"), two).next === "closed");
+check("help text names the milestone", /First/.test(orderHelp(a)) && /invoice/.test(orderHelp(a)));
+check("preset: pay in full", presetRows("full", "900").length === 1 && presetRows("full", "900")[0].amount === "900");
+check("preset: 2 payments 50/50", presetRows("2", "2400").map((r) => r.amount).join() === "1200,1200");
+check("preset: 3 payments 40/30/30, adds up", presetRows("3", "900").map((r) => r.amount).join() === "360,270,270" && presetRows("3", "1001").map((r) => Number(r.amount)).reduce((x, y) => x + y) === 1001);
+check("preset keeps cents exact", presetRows("3", "100.01").map((r) => Math.round(Number(r.amount) * 100)).reduce((x, y) => x + y) === 10001);
+check("plan problem: fine", planProblem("2400", presetRows("2", "2400")) === null);
+check("plan problem: mismatch, empty name, bad amount, missing date", /add up/.test(planProblem("2500", presetRows("2", "2400"))) && /name/.test(planProblem("2400", [{ ...presetRows("full", "2400")[0], name: " " }])) && /amount/.test(planProblem("2400", [{ ...presetRows("full", "2400")[0], amount: "abc" }])) && /date/.test(planProblem("2400", [{ ...presetRows("full", "2400")[0], due: "date" }])) && /total/.test(planProblem("", [])));
+console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

@@ -123,3 +123,8 @@ Built and tested on the PC, **not released; 0033 not run live.** `supabase/migra
 - Database: `supabase/migrations/0034_crm_offer_flow.sql` (6 owner-only functions, no table changes). Email: `src/lib/crm/offer-email.ts` (Brevo, same BREVO_API_KEY and BREVO_SENDER_EMAIL as the pop-up; link and project name only).
 - Honest limits: the portal has no contract page (the contract is recorded as sent and opened for you to print or send); the preview in step 3 is a simple stand-in because a draft is invisible to the client by design.
 - Tests: throwaway-database run (56 checks), `scripts/test-offer-email.mjs`, `scripts/test-offer-state.mjs`.
+
+## Orders and milestones, step 1 (14 Dec 2026, built, not yet released)
+- Approved plan (mockup https://claude.ai/artifact/MkGSWHbggoXd41TyzVpTVd): phase = order, payment = milestone; Accept in the portal is the agreement (with an "I agree to the terms" tick, step 2); files "for client" ticked by default (step 4); menu 14 to 8 (steps 5 and 6).
+- Step 1: `0035_crm_orders_milestones.sql` (4 optional columns on payments, 3 owner-only functions), `src/lib/crm/order.ts`, `src/components/admin/crm/order.tsx`, project page relabelled and old sections moved under "Advanced". Replaces the 0034 screen (0034 functions stay; `crm_offer_send` is still used to send).
+- Tests: `node run35` throwaway database (40 checks), `scripts/test-order-state.mjs` (21), render check of every card state.

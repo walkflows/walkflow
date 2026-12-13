@@ -127,6 +127,12 @@ export type Payment = {
   /** Step G: "care" payments belong to a care plan (care_plan_id) and to the client, never to a project phase. */
   kind: "deposit" | "final" | "extra" | "other" | "care";
   care_plan_id?: string | null;
+  /** Orders and milestones (0035): a payment is a milestone of its order. Empty on payments made before. */
+  milestone_name?: string | null;
+  milestone_due?: "acceptance" | "halfway" | "delivery" | "date" | null;
+  milestone_pos?: number | null;
+  work_done_at?: string | null;
+  created_at?: string;
   amount: number;
   currency: string;
   method: "upwork" | "bank_transfer" | "payoneer" | "wise" | "other" | null;

@@ -462,29 +462,36 @@ async function emailLine(kind: OfferEmailKind, alsoEmail: boolean, sent: Sent, w
   return `${what} sent, but the email could not be delivered. Tell the client yourself.`;
 }
 
-const text = (form: FormData, key: string, max: number) => String(form.get(key) ?? "").trim().slice(0, max);
-
-/** Steps 1 and 2: scope, price and deposit saved on the phase; the draft proposal made from them. */
-export async function prepareOffer(phaseId: string, form: FormData): Promise<OfferResult> {
-  const details = { scope: text(form, "scope", 5001), price_amount: text(form, "price_amount", 20), currency: text(form, "currency", 3), deposit_percent: text(form, "deposit_percent", 4), valid_until: text(form, "valid_until", 10) };
-  return offer(phaseId, ({ db }) => db.rpc("crm_offer_prepare", { p_phase: phaseId, p: details }), () => ({ message: "The proposal is ready as a draft. The client cannot see it yet." }));
-}
-
 /** Step 4: send the proposal and share project, phase and proposal in one go; optionally email the client. */
 export async function sendOffer(phaseId: string, alsoEmail: boolean): Promise<OfferResult> {
   return offer(phaseId, ({ db }) => db.rpc("crm_offer_send", { p_phase: phaseId }), async (data) => ({ message: await emailLine("offer", alsoEmail === true, data as Sent, "The offer was") }));
 }
 
-/** After approval: the contract made from the phase and recorded as sent. The portal has no contract page, so it opens for you to print or send. */
-export async function createContract(phaseId: string): Promise<OfferResult> {
-  return offer(phaseId, ({ db }) => db.rpc("crm_offer_contract", { p_phase: phaseId }), (data) => ({ message: "The contract is made and marked as sent. Print or send it from its page, then mark it signed.", href: `/admin/money/documents/${(data as { id: string }).id}` }));
+/** Orders and milestones (0035). An order is a phase; a milestone is one of its payments. */
+export type PlanInput = { scope: string; price: string; currency: string; milestones: { name: string; amount: string; due: string; due_on: string }[] };
+
+export async function planOrder(phaseId: string, input: PlanInput): Promise<OfferResult> {
+  const ms = Array.isArray(input?.milestones) ? input.milestones.slice(0, 13) : [];
+  const details = {
+    scope: String(input?.scope ?? "").trim().slice(0, 5001),
+    price_amount: String(input?.price ?? "").trim().slice(0, 20),
+    currency: String(input?.currency ?? "").trim().slice(0, 3),
+    milestones: ms.map((m) => ({ name: String(m?.name ?? "").slice(0, 121), amount: String(m?.amount ?? "").trim().slice(0, 20), due: String(m?.due ?? "").slice(0, 12), due_on: String(m?.due_on ?? "").slice(0, 10) })),
+  };
+  return offer(phaseId, ({ db }) => db.rpc("crm_order_plan", { p_phase: phaseId, p: details }), () => ({ message: "The plan is saved and the offer is ready as a draft. The client cannot see it yet." }));
 }
 
-export async function sendPhaseInvoice(phaseId: string, kind: "deposit" | "final", alsoEmail: boolean): Promise<OfferResult> {
-  if (kind !== "deposit" && kind !== "final") return { ok: false, error: NOT_FOUND };
-  return offer(phaseId, ({ db }) => db.rpc("crm_offer_invoice", { p_phase: phaseId, p_kind: kind }), async (data) => ({ message: await emailLine("invoice", alsoEmail === true, data as Sent, kind === "deposit" ? "The deposit invoice was" : "The final invoice was") }));
+export async function invoiceMilestone(paymentId: string, alsoEmail: boolean): Promise<OfferResult> {
+  return offer(paymentId, ({ db }) => db.rpc("crm_order_invoice", { p_payment: paymentId }), async (data) => ({ message: await emailLine("invoice", alsoEmail === true, data as Sent, "The invoice was") }));
 }
 
-export async function startPhaseWork(phaseId: string): Promise<OfferResult> {
-  return offer(phaseId, ({ db }) => db.rpc("crm_offer_start", { p_phase: phaseId }), () => ({ message: "Marked as in progress." }));
+export async function workMilestone(paymentId: string, on: boolean): Promise<OfferResult> {
+  if (typeof on !== "boolean") return { ok: false, error: NOT_FOUND };
+  return offer(paymentId, ({ db }) => db.rpc("crm_order_work", { p_payment: paymentId, p_on: on }), () => ({ message: on ? "Marked." : "Unmarked." }));
+}
+
+const PAY_METHODS = ["upwork", "bank_transfer", "payoneer", "wise", "other"];
+export async function payMilestone(paymentId: string, paidOn: string, method: string): Promise<OfferResult> {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(paidOn) || !PAY_METHODS.includes(method)) return { ok: false, error: "Choose the date and how you were paid." };
+  return offer(paymentId, ({ db }) => db.rpc("crm_payment_paid", { p_id: paymentId, p: { paid_on: paidOn, method } }), () => ({ message: "Payment recorded." }));
 }
