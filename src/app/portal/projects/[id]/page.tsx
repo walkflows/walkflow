@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PortalCard, PortalShell, Pill } from "@/components/portal/parts";
+import { Icon, PortalCard, PortalShell, Pill, ProgressRing } from "@/components/portal/parts";
 import { isUuid } from "@/lib/blog/validate";
 import { day, money, plainDay } from "@/lib/crm/format";
 import { requirePortal } from "@/lib/portal/auth";
-import { phaseLabel, projectLabel, stepProgress, type PortalProject } from "@/lib/portal/types";
+import { phaseHelp, phaseLabel, projectLabel, stepProgress, type PortalProject } from "@/lib/portal/types";
 
 export const dynamic = "force-dynamic";
+
+const DONE = new Set(["delivered", "approved"]);
+const NOW = new Set(["proposal", "review", "building"]);
 
 export default async function PortalProjectPage({ params }: { params: Promise<{ id: string }> }) {
   const { me, db } = await requirePortal();
@@ -17,92 +20,150 @@ export default async function PortalProjectPage({ params }: { params: Promise<{ 
   if (result.error || !result.data) notFound();
   const { project, phases, steps } = result.data as PortalProject;
   const progress = stepProgress(steps);
+  const todo = steps.filter((s) => !s.done);
+  const finished = steps.filter((s) => s.done);
 
   return (
     <PortalShell me={me}>
-      <Link href="/portal" className="inline-flex min-h-11 items-center text-sm font-semibold text-orange-dark underline underline-offset-2">
-        ← Back to your portal
+      <Link href="/portal" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-orange-dark underline underline-offset-2">
+        <span aria-hidden="true">←</span> Back to your portal
       </Link>
-      <div className="mt-2 flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl text-ink sm:text-3xl">{project.name}</h1>
-        <Pill tone={project.status === "completed" ? "good" : "neutral"}>{projectLabel(project.status)}</Pill>
-      </div>
-      {project.due_on && <p className="mt-1 text-sm text-muted">Target date: {plainDay(project.due_on)}</p>}
+
+      <section className="relative mt-2 overflow-hidden rounded-[var(--radius-2xl)] bg-ink p-6 text-white sm:p-8">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-orange/30 blur-3xl" />
+        <div className="relative flex flex-wrap items-center justify-between gap-6">
+          <div className="min-w-0">
+            <Pill tone={project.status === "completed" ? "good" : "neutral"}>{projectLabel(project.status)}</Pill>
+            <h1 className="mt-3 text-3xl text-white sm:text-4xl">{project.name}</h1>
+            {project.due_on && <p className="mt-2 text-white/80">Target date: {plainDay(project.due_on)}</p>}
+            {progress !== null && (
+              <p className="mt-1 text-white/80">
+                {finished.length} of {steps.length} steps done
+              </p>
+            )}
+          </div>
+          {progress !== null && <ProgressRing percent={progress} label="Project progress" />}
+        </div>
+      </section>
+
+      {phases.length > 0 && (
+        <nav aria-label="Project phases" className="mt-6">
+          <ol className="flex flex-wrap gap-2">
+            {phases.map((ph) => {
+              const state = DONE.has(ph.status) ? "done" : NOW.has(ph.status) ? "now" : "later";
+              return (
+                <li key={ph.id}>
+                  <a
+                    href={`#phase-${ph.number}`}
+                    className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors hover:border-orange-dark ${
+                      state === "now" ? "border-orange bg-orange/15 text-ink" : state === "done" ? "border-green-200 bg-green-50 text-green-900" : "border-border bg-white text-muted"
+                    }`}
+                  >
+                    {state === "done" ? <Icon name="check" className="h-4 w-4" /> : <span aria-hidden="true">{ph.number}</span>}
+                    <span className="sr-only">Phase {ph.number}: </span>
+                    {ph.name}
+                  </a>
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
+      )}
 
       <div className="mt-6 grid items-start gap-5 lg:grid-cols-[1.4fr_1fr]">
         <div className="grid min-w-0 gap-5">
           {phases.length === 0 ? (
-            <PortalCard title="Phases">
-              <p className="text-sm text-muted">The phases of your project will appear here once Joshua shares them.</p>
+            <PortalCard title="The plan" icon="spark">
+              <p className="text-muted">The phases of your project will appear here once Joshua shares them.</p>
             </PortalCard>
           ) : (
             phases.map((ph) => (
-              <PortalCard key={ph.id} title={`Phase ${ph.number}: ${ph.name}`}>
-                <p className="flex flex-wrap items-center gap-2">
-                  <Pill tone={ph.status === "delivered" || ph.status === "approved" ? "good" : ph.status === "proposal" || ph.status === "review" ? "attention" : "neutral"}>{phaseLabel(ph.status)}</Pill>
-                </p>
-                {ph.scope && <p className="mt-3 whitespace-pre-line text-sm text-ink">{ph.scope}</p>}
-                {ph.price_amount != null && ph.currency && (
-                  <p className="mt-3 text-sm text-ink">
-                    <strong>{money(ph.price_amount, ph.currency)}</strong>
-                    {ph.deposit_percent > 0 && <span className="text-muted"> · {ph.deposit_percent}% deposit</span>}
+              <div key={ph.id} id={`phase-${ph.number}`} className="scroll-mt-4">
+                <PortalCard title={`Phase ${ph.number}: ${ph.name}`} icon={DONE.has(ph.status) ? "check" : "spark"}>
+                  <p className="flex flex-wrap items-center gap-2">
+                    <Pill tone={ph.status === "delivered" || ph.status === "approved" ? "good" : ph.status === "proposal" || ph.status === "review" ? "attention" : "neutral"}>{phaseLabel(ph.status)}</Pill>
                   </p>
-                )}
-                {ph.proposal && (
-                  <details className="mt-3 rounded-xl border border-border p-3">
-                    <summary className="cursor-pointer text-sm font-semibold text-ink">
-                      Proposal {ph.proposal.number} · {money(ph.proposal.total, ph.proposal.currency)}
-                    </summary>
-                    <ul className="mt-3 grid gap-2 text-sm text-ink">
-                      {ph.proposal.lines.map((l, i) => (
-                        <li key={i} className="flex justify-between gap-4">
-                          <span>
-                            {l.description}
-                            {l.quantity !== 1 && <span className="text-muted"> × {l.quantity}</span>}
-                          </span>
-                          <span className="flex-none">{money(l.quantity * l.unit_price, ph.proposal?.currency ?? ph.currency ?? "")}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                )}
-                {ph.approval ? (
-                  <p className="mt-3 text-sm text-ink">
-                    Approved by {ph.approval.approved_by} on {day(ph.approval.approved_at)}.
-                  </p>
-                ) : ph.status === "proposal" ? (
-                  <p className="mt-3 text-sm text-ink">This phase is waiting for your approval. Approving online is coming soon; for now Joshua will go through it with you by email or on a call.</p>
-                ) : null}
-              </PortalCard>
+                  {phaseHelp(ph.status) && <p className="mt-2 text-sm text-muted">{phaseHelp(ph.status)}</p>}
+                  {ph.scope && <p className="mt-4 whitespace-pre-line text-ink">{ph.scope}</p>}
+                  {ph.price_amount != null && ph.currency && (
+                    <p className="mt-4 rounded-xl bg-surface px-4 py-3 text-ink">
+                      <span className="text-sm text-muted">Price for this phase</span>
+                      <br />
+                      <strong className="text-lg">{money(ph.price_amount, ph.currency)}</strong>
+                      {ph.deposit_percent > 0 && <span className="text-muted"> · {ph.deposit_percent}% deposit to start</span>}
+                    </p>
+                  )}
+                  {ph.proposal && (
+                    <details className="mt-3 rounded-xl border border-border p-3">
+                      <summary className="cursor-pointer text-sm font-semibold text-ink">
+                        See the full proposal ({ph.proposal.number}) · {money(ph.proposal.total, ph.proposal.currency)}
+                      </summary>
+                      <ul className="mt-3 grid gap-2 text-sm text-ink">
+                        {ph.proposal.lines.map((l, i) => (
+                          <li key={i} className="flex justify-between gap-4">
+                            <span>
+                              {l.description}
+                              {l.quantity !== 1 && <span className="text-muted"> × {l.quantity}</span>}
+                            </span>
+                            <span className="flex-none">{money(l.quantity * l.unit_price, ph.proposal?.currency ?? ph.currency ?? "")}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+                  {ph.approval ? (
+                    <p className="mt-3 text-sm text-ink">
+                      Approved by {ph.approval.approved_by} on {day(ph.approval.approved_at)}.
+                    </p>
+                  ) : ph.status === "proposal" ? (
+                    <p className="mt-3 rounded-xl border border-orange/40 bg-orange/10 px-4 py-3 text-sm text-ink">
+                      <strong>Your turn.</strong> Approving online is coming soon. For now, Joshua will go through it with you by email or on a call.
+                    </p>
+                  ) : null}
+                </PortalCard>
+              </div>
             ))
           )}
         </div>
 
-        <PortalCard title="Progress">
+        <PortalCard title="Checklist" icon="check">
           {progress === null ? (
-            <p className="text-sm text-muted">The task list will appear here once Joshua shares it.</p>
+            <p className="text-muted">The task list will appear here once Joshua shares it.</p>
           ) : (
             <>
-              <p className="text-sm text-ink">
-                <strong>{progress}%</strong> of the shared steps are done.
-              </p>
-              <div role="progressbar" aria-label="Project progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} className="mt-2 h-2.5 overflow-hidden rounded-full bg-surface">
-                <div className="h-full rounded-full bg-orange" style={{ width: `${progress}%` }} />
-              </div>
-              <ul className="mt-4 grid gap-2 text-sm text-ink">
-                {steps.map((s, i) => (
-                  <li key={i} className="flex gap-2">
-                    <span aria-hidden="true" className={s.done ? "text-green-700" : "text-muted"}>
-                      {s.done ? "✓" : "○"}
-                    </span>
-                    <span>
-                      <span className="sr-only">{s.done ? "Done: " : "To do: "}</span>
-                      <span className={s.done ? "text-muted line-through" : ""}>{s.title}</span>
-                      {!s.done && s.due_on && <span className="text-muted"> · by {plainDay(s.due_on)}</span>}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              {todo.length > 0 && (
+                <>
+                  <h3 className="text-sm text-ink">Still to do</h3>
+                  <ul className="mt-2 grid gap-2 text-sm text-ink">
+                    {todo.map((s, i) => (
+                      <li key={i} className="flex gap-2.5 rounded-lg bg-surface px-3 py-2">
+                        <span aria-hidden="true" className="mt-0.5 h-4 w-4 flex-none rounded-full border-2 border-orange-dark" />
+                        <span>
+                          <span className="sr-only">To do: </span>
+                          {s.title}
+                          {s.due_on && <span className="block text-xs text-muted">By {plainDay(s.due_on)}</span>}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              {finished.length > 0 && (
+                <>
+                  <h3 className={`text-sm text-ink ${todo.length > 0 ? "mt-5" : ""}`}>Done</h3>
+                  <ul className="mt-2 grid gap-2 text-sm">
+                    {finished.map((s, i) => (
+                      <li key={i} className="flex gap-2.5 px-3 py-1 text-muted">
+                        <Icon name="check" className="mt-0.5 h-4 w-4 flex-none text-green-700" />
+                        <span>
+                          <span className="sr-only">Done: </span>
+                          {s.title}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
             </>
           )}
         </PortalCard>
