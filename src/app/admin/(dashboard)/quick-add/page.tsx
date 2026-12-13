@@ -79,6 +79,18 @@ export default async function QuickAddPage({ searchParams }: { searchParams: Pro
           <Field name="service" label="Service (optional)" maxLength={80} />
           <Field name="price_amount" label="Phase 1 price (optional)" inputMode="decimal" maxLength={13} />
           <Field name="currency" label="Currency" defaultValue={existing?.currency ?? ""} options={[{ value: "", label: "Not set" }, ...currencies.map((c) => ({ value: c, label: c }))]} />
+          <Field
+            name="approval"
+            label="Phase 1 approval"
+            required
+            wide
+            defaultValue="agreed"
+            options={[
+              { value: "agreed", label: "Already agreed (the client has said yes, tick \"Client accepts\")" },
+              { value: "online", label: "The client approves online (they approve the proposal in the portal)" },
+            ]}
+            help="Choose online if you will send a proposal and want the client to approve it in their portal. You can still tick the step by hand later."
+          />
           <Field name="deposit_percent" label="Deposit %" required inputMode="decimal" maxLength={3} defaultValue="50" help="0 = no deposit, 100 = all upfront." />
           <Field name="starts_on" label="Start date (optional)" type="date" help="Leave empty for today." />
           <Field name="due_on" label="Phase 1 deadline (optional)" type="date" />

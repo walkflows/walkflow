@@ -9,13 +9,14 @@
 --   3. adds a line to the project timeline (private, not shared with the client);
 --   4. queues a Telegram alert for Joshua (names only, no money) - sent by the same n8n flow as lead alerts, when Telegram is on;
 --   5. puts "Client approved ... share the deposit invoice" on the Today screen until a deposit invoice has been sent.
+-- It also adds one choice when creating a project: Phase 1 "already agreed" or "client approves online".
 -- Nothing is ever emailed to the client by this file.
 
 begin;
 
 do $$
 begin
-  if to_regprocedure('public.portal_approve_phase(uuid, uuid, text)') is null or to_regprocedure('public.crm_alerts(text, jsonb)') is null then
+  if to_regprocedure('public.portal_approve_phase(uuid, uuid, text)') is null or to_regprocedure('public.crm_quick_add(jsonb)') is null or to_regprocedure('public.crm_alerts(text, jsonb)') is null then
     raise exception 'Stop: run 0029 and 0030 first.';
   end if;
 end $$;
@@ -98,6 +99,107 @@ begin
 
   select x.status into v_status from public.crm_project_phases x where x.id = ph.id;
   return jsonb_build_object('approved', true, 'already', false, 'phase_status', v_status);
+end $$;
+
+-- ---------------------------------------------------------------------------
+-- Creating a project: is Phase 1 already agreed, or does the client approve it online?
+--   'agreed'  -> "Client accepts" is ticked (what always happened for a project made from a won lead)
+--   'online'  -> NOT ticked: the phase waits until you send the proposal and the client approves it in the portal
+--   not given -> exactly as before (ticked only when the project is made from a lead)
+-- Same functions as 0025 and 0026, with this one choice added.
+-- ---------------------------------------------------------------------------
+create or replace function public.crm_project_add(p jsonb)
+returns jsonb language plpgsql set search_path = '' as $$
+declare
+  v_lead   uuid := nullif(p ->> 'lead_id', '')::uuid;
+  v_client uuid := nullif(p ->> 'client_id', '')::uuid;
+  v_id     uuid;
+  l        public.crm_leads;
+  v_approval text := nullif(p ->> 'approval', '');
+begin
+  perform public.crm_require_owner();
+  if v_approval is not null and v_approval not in ('agreed', 'online') then
+    raise exception 'Choose whether Phase 1 is already agreed or needs online approval.' using errcode = 'check_violation';
+  end if;
+  if v_lead is not null then
+    select * into l from public.crm_leads where id = v_lead for update;
+    if not found then return null; end if;
+    v_client := l.client_id;
+    select id into v_id from public.crm_projects where lead_id = v_lead and status <> 'cancelled' order by created_at limit 1;
+    if found then return jsonb_build_object('id', v_id, 'repeat', true); end if;
+  end if;
+  if v_client is null or not exists (select 1 from public.crm_clients where id = v_client) then return null; end if;
+
+  insert into public.crm_projects (client_id, lead_id, name, service, price_amount, currency, starts_on, due_on)
+  values (v_client, v_lead, btrim(p ->> 'name'), nullif(p ->> 'service', ''), nullif(p ->> 'price_amount', '')::numeric,
+          nullif(p ->> 'currency', ''), coalesce(nullif(p ->> 'starts_on', '')::date, public.crm_today()), nullif(p ->> 'due_on', '')::date)
+  returning id into v_id;
+
+  insert into public.crm_project_steps (project_id, step_key, position, title, meeting_mode, done_at)
+  select v_id, s.key, s.pos, s.title, s.mode, case when s.key = 'accepted' and (v_approval = 'agreed' or (v_approval is null and v_lead is not null)) then now() end
+  from (values
+    ('discovery', 2, 'Discovery call or chat', 'call'), ('proposal_sent', 3, 'Proposal sent', null), ('accepted', 4, 'Client accepts', null),
+    ('contract', 5, 'Contract sent and signed', null), ('deposit', 6, 'Deposit paid', null), ('access_files', 7, 'Collect access and files (never passwords)', null),
+    ('build', 8, 'Build', null), ('review', 9, 'Review', 'call'), ('changes', 10, 'Changes', null), ('final_approval', 11, 'Final approval', null),
+    ('final_payment', 12, 'Final payment', null), ('handover', 13, 'Handover', 'call'), ('ask_review', 14, 'Ask for a review', null),
+    ('care_plan', 15, 'Offer care plan', null), ('referral', 16, 'Referral programme and repeat work', null)
+  ) as s(key, pos, title, mode);
+
+  -- An archived client comes back into the lists. Its status (prospect or client) is left as it is.
+  update public.crm_clients set archived_at = null where id = v_client and archived_at is not null;
+  if v_lead is not null then
+    update public.crm_leads set stage_key = coalesce((select key from public.crm_pipeline_stages where outcome = 'won' order by sort_order limit 1), stage_key)
+    where id = v_lead;
+  end if;
+  insert into public.crm_activities (client_id, lead_id, project_id, kind, summary)
+  values (v_client, v_lead, v_id, 'system', 'Project created: ' || btrim(p ->> 'name'));
+  return jsonb_build_object('id', v_id, 'repeat', false);
+end $$;
+
+create or replace function public.crm_quick_add(p jsonb)
+returns jsonb language plpgsql set search_path = '' as $$
+declare
+  v_name    text := nullif(btrim(coalesce(p ->> 'project_name', '')), '');
+  v_status  text := coalesce(nullif(p ->> 'status', ''), 'prospect');
+  v_lead    jsonb;
+  v_lead_id uuid;
+  v_project uuid;
+  v_phase   uuid;
+  v_client  uuid;
+begin
+  perform public.crm_require_owner();
+  if v_name is null then raise exception 'A project name is required.' using errcode = 'check_violation'; end if;
+  if v_status not in ('prospect', 'client') then raise exception 'Choose prospect or client.' using errcode = 'check_violation'; end if;
+
+  -- 1. The lead (and, when new, the client and contact). The price is its value; the scope is what they need.
+  v_lead := public.crm_lead_add(p || jsonb_build_object('value_amount', coalesce(p ->> 'price_amount', ''), 'message', coalesce(p ->> 'scope', ''),
+                                                       'follow_up_on', '', 'next_action', ''));
+  v_lead_id := (v_lead ->> 'id')::uuid;
+  if (v_lead ->> 'repeat')::boolean then
+    -- The same form sent again: everything was already created the first time.
+    select id into v_project from public.crm_projects where lead_id = v_lead_id order by created_at limit 1;
+    if v_project is not null then return jsonb_build_object('id', v_project, 'repeat', true); end if;
+  end if;
+
+  -- 2. The project (the lead moves to Won, "Client accepts" is ticked, Phase 1 is created).
+  v_project := (public.crm_project_add(jsonb_build_object('lead_id', v_lead_id, 'name', v_name, 'service', coalesce(p ->> 'service', ''),
+                 'price_amount', coalesce(p ->> 'price_amount', ''), 'currency', coalesce(p ->> 'currency', ''),
+                 'starts_on', coalesce(p ->> 'starts_on', ''), 'due_on', coalesce(p ->> 'due_on', ''),
+                 'approval', coalesce(p ->> 'approval', ''))) ->> 'id')::uuid;
+  if v_project is null then raise exception 'The project could not be created. Refresh the page.' using errcode = 'P0001'; end if;
+
+  -- 3. Phase 1 gets the scope, price, deposit % and dates from the form.
+  select id into v_phase from public.crm_project_phases where project_id = v_project and number = 1;
+  perform public.crm_phase_save(v_phase, jsonb_build_object('name', 'Phase 1', 'scope', coalesce(p ->> 'scope', ''),
+            'price_amount', coalesce(p ->> 'price_amount', ''), 'currency', coalesce(p ->> 'currency', ''),
+            'deposit_percent', coalesce(nullif(p ->> 'deposit_percent', ''), '50'),
+            'starts_on', coalesce(p ->> 'starts_on', ''), 'due_on', coalesce(p ->> 'due_on', '')));
+
+  -- 4. Client or prospect, as chosen.
+  select client_id into v_client from public.crm_projects where id = v_project;
+  if v_status = 'client' then perform public.crm_client_convert(v_client); end if;
+
+  return jsonb_build_object('id', v_project, 'repeat', false, 'matched', coalesce((v_lead ->> 'matched')::boolean, false));
 end $$;
 
 -- ---------------------------------------------------------------------------

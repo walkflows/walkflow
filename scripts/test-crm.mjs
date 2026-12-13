@@ -43,12 +43,14 @@ check("phase deposit 0 and 100 allowed", checkPhase({ name: "x", deposit_percent
 check("phase deposit over 100 or a fraction refused", !checkPhase({ name: "x", deposit_percent: "101" }).ok && !checkPhase({ name: "x", deposit_percent: "50.5" }).ok);
 check("new phase may leave the name empty (it becomes Phase N)", checkPhase({ deposit_percent: "50" }, true).ok);
 check("merge needs the confirmation box", !checkMerge({ name: "x" }).ok && checkMerge({ confirm: "true" }).ok);
-const qa = { source_key: "referral", name: "Ada", status: "prospect", project_name: "Site", deposit_percent: "50" };
+const qa = { source_key: "referral", name: "Ada", status: "prospect", project_name: "Site", deposit_percent: "50", approval: "agreed" };
 check("quick add: minimal form passes", checkQuickAdd(qa, false).ok);
 check("quick add: needs a name and a project name", !checkQuickAdd({ ...qa, name: "" }, false).ok && !checkQuickAdd({ ...qa, project_name: "" }, false).ok);
 check("quick add: from a client profile no name is needed", checkQuickAdd({ ...qa, name: "" }, true).ok);
 check("quick add: status only prospect or client", !checkQuickAdd({ ...qa, status: "past" }, false).ok);
 check("quick add: price needs a currency, deadline not before start", !checkQuickAdd({ ...qa, price_amount: "5" }, false).ok && !checkQuickAdd({ ...qa, starts_on: "2027-02-02", due_on: "2027-02-01" }, false).ok);
+check("quick add: Phase 1 approval choice is required and limited", !checkQuickAdd({ ...qa, approval: "" }, false).ok && !checkQuickAdd({ ...qa, approval: "maybe" }, false).ok && checkQuickAdd({ ...qa, approval: "online" }, false).ok);
+check("new project: Phase 1 approval choice is required and limited", !checkNewProject({ name: "x" }).ok && !checkNewProject({ name: "x", approval: "maybe" }).ok && checkNewProject({ name: "x", approval: "online" }).ok && checkNewProject({ name: "x", approval: "agreed" }).ok);
 check("quick add: unknown fields are dropped", !("admin" in (checkQuickAdd({ ...qa, admin: "x" }, false).clean ?? {})));
 const mt = { kind: "discovery", mode: "call", on: "2030-01-02", at: "14:30", minutes: "30" };
 check("meeting: a valid meeting passes", checkMeeting(mt).ok);

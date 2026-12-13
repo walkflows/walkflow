@@ -146,7 +146,8 @@ const priceNeedsCurrency = (input: Record<string, unknown>, result: Checked): Ch
     ? { ok: false, fieldErrors: { ...(result.ok ? {} : result.fieldErrors), currency: "Choose a currency for the price." } }
     : result;
 
-export const checkNewProject = (input: Record<string, unknown>): Checked => priceNeedsCurrency(input, check(input, projectFields));
+const approvalRule = { label: "Phase 1", max: 6, required: true, options: ["agreed", "online"] } satisfies Rule;
+export const checkNewProject = (input: Record<string, unknown>): Checked => priceNeedsCurrency(input, check(input, { ...projectFields, approval: approvalRule }));
 
 /** Project details. Price, currency and deadline belong to the phases (step 11), so they are not taken here. */
 export const checkProject = (input: Record<string, unknown>): Checked =>
@@ -197,6 +198,7 @@ export const checkQuickAdd = (input: Record<string, unknown>, existingClient: bo
       price_amount: projectFields.price_amount,
       currency: projectFields.currency,
       deposit_percent: { label: "Deposit %", max: 3, required: true, options: percentOptions },
+      approval: approvalRule,
       starts_on: projectFields.starts_on,
       due_on: projectFields.due_on,
       scope: { label: "Scope", max: 5000, multiline: true },

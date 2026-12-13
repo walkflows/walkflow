@@ -38,7 +38,7 @@ export default async function NewProjectPage({ searchParams }: { searchParams: P
     <AdminPage
       title="New project"
       narrow
-      description={from ? `For ${owner.name}. The lead moves to Won and "Client accepts" is ticked.` : `For ${owner.name}.`}
+      description={from ? `For ${owner.name}. The lead moves to Won.` : `For ${owner.name}.`}
       actions={
         <Link href={from ? `/admin/leads/${from.id}` : `/admin/clients/${owner.id}`} className={adminBtn.outline}>
           Cancel
@@ -50,6 +50,18 @@ export default async function NewProjectPage({ searchParams }: { searchParams: P
         <ActionForm action={addProject.bind(null, { clientId: from ? null : owner.id, leadId: from?.id ?? null })} submitLabel="Create project" className="grid gap-4 sm:grid-cols-2">
           <Field name="name" label="Project name" required wide maxLength={200} defaultValue={[owner.name, from?.service].filter(Boolean).join(" · ").slice(0, 200)} />
           <Field name="service" label="Service (optional)" defaultValue={from?.service} maxLength={80} />
+          <Field
+            name="approval"
+            label="Phase 1 approval"
+            required
+            wide
+            defaultValue={from ? "agreed" : "online"}
+            options={[
+              { value: "agreed", label: "Already agreed (the client has said yes, tick \"Client accepts\")" },
+              { value: "online", label: "The client approves online (they approve the proposal in the portal)" },
+            ]}
+            help="Choose online if you will send a proposal and want the client to approve it in their portal. You can still tick the step by hand later."
+          />
           <Field name="starts_on" label="Start date" type="date" defaultValue={today()} />
           <Field name="due_on" label="Phase 1 deadline (optional)" type="date" />
           <Field name="price_amount" label="Phase 1 price (optional)" inputMode="decimal" defaultValue={from?.value_amount} maxLength={13} help="The project starts with Phase 1. Add more phases on the project page when the client approves more work." />
