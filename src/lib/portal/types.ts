@@ -51,3 +51,5 @@ export function invoiceState(status: string, dueOn: string | null, today: string
   if (dueOn && dueOn < today) return { label: "Overdue", tone: "attention" };
   return { label: "Waiting for payment", tone: "neutral" };
 }
+
+export type { PortalCarePlan, PortalReviewItem, PortalReferrals } from "@/lib/crm/types";

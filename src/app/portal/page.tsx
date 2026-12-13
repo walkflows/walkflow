@@ -11,8 +11,9 @@ const label = (s: string) => s.replace(/_/g, " ").replace(/^./, (c) => c.toUpper
 
 export default async function PortalHomePage() {
   const { db, me } = await requirePortal();
-  const [homeResult] = await Promise.all([db.rpc("portal_home"), db.rpc("portal_touch")]); // "last seen" is best effort
+  const [homeResult, reviewResult] = await Promise.all([db.rpc("portal_home"), db.rpc("portal_review"), db.rpc("portal_touch")]); // "last seen" is best effort
   const home = homeResult.error ? null : (homeResult.data as PortalHome | null);
+  const reviewPending = !reviewResult.error && ((reviewResult.data ?? []) as { result: string | null }[]).some((r) => r.result === null);
   const first = (me.name ?? "").trim().split(/\s+/)[0];
   const active = home?.projects.filter((p) => p.status === "active").length ?? 0;
 
@@ -78,6 +79,14 @@ export default async function PortalHomePage() {
                       className="inline-flex min-h-11 items-center rounded-full bg-orange px-5 text-sm font-semibold text-ink transition-colors hover:bg-orange-hover"
                     >
                       Review and approve
+                    </Link>
+                  </p>
+                )}
+                {reviewPending && (
+                  <p className="mt-4 text-ink">
+                    We would love a short review of your project.{" "}
+                    <Link href="/portal/care#review" className="font-semibold text-orange-dark underline underline-offset-2">
+                      Leave a review
                     </Link>
                   </p>
                 )}

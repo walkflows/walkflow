@@ -1,11 +1,6 @@
 /** Only https links are ever opened from the portal. */
 export const safeLink = (url: string | null | undefined): string | null => (url && /^https:\/\//i.test(url) ? url : null);
 
-/** The place a client can pick a time for another call. Optional: PORTAL_BOOKING_URL (https only). Empty means "ask by email". */
-export function bookingUrl(): string | null {
-  return safeLink((process.env.PORTAL_BOOKING_URL ?? "").trim());
-}
-
 const stamp = (d: Date) => d.toISOString().replace(/[-:]|\.\d{3}/g, "");
 
 /** A "add to Google Calendar" link for a call. Built from what the client already sees; nothing is sent anywhere. */

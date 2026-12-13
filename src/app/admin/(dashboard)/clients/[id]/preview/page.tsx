@@ -27,7 +27,7 @@ export default async function PortalPreviewPage({ params }: { params: Promise<{ 
     );
   }
   if (!result.data) notFound();
-  const { home, projects, invoices, files, meetings } = result.data;
+  const { home, projects, invoices, files, meetings, care, review, referrals } = result.data;
 
   return (
     <AdminPage
@@ -101,6 +101,40 @@ export default async function PortalPreviewPage({ params }: { params: Promise<{ 
           </Card>
         </div>
         <div className="grid min-w-0 gap-5">
+          <Card title="Care plan">
+            {care.length === 0 ? (
+              <p className="text-sm text-muted">No active or paused care plan, so the client sees an &quot;ask about a care plan&quot; button.</p>
+            ) : (
+              <ul className="grid gap-2 text-sm text-ink">
+                {care.map((c, i) => (
+                  <li key={i}>
+                    {c.covers} · {label(c.status)} · {money(c.price, c.currency)}
+                    {c.billing === "monthly" ? " a month" : " one-off"}
+                    {c.next_payment?.due_on ? ` · next payment ${plainDay(c.next_payment.due_on)}` : ""}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+          <Card title="Review request">
+            {review.length === 0 ? (
+              <p className="text-sm text-muted">No review card (a review has not been asked for on a shared project, or it was declined).</p>
+            ) : (
+              <ul className="grid gap-1 text-sm text-ink">
+                {review.map((r, i) => (
+                  <li key={i}>
+                    {r.project_name}: {r.result === "received" ? "thank-you shown" : "Leave a review card shown"} (asked {plainDay(r.asked_on)})
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+          <Card title="Referrals">
+            <p className="text-sm text-ink">
+              {referrals.successful} referred client{referrals.successful === 1 ? "" : "s"}, {referrals.pending} on the way · level {referrals.tier ?? "none yet"} · credit{" "}
+              {referrals.balances.length === 0 ? "none" : referrals.balances.map((b) => money(b.amount, b.currency)).join(", ")}
+            </p>
+          </Card>
           {projects.length === 0 && (
             <Card title="Projects">
               <p className="text-sm text-muted">No project is shared yet, so the client sees no project.</p>

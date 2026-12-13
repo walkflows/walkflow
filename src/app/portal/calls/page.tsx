@@ -2,7 +2,7 @@ import { Icon, Pill, PortalCard, PortalShell } from "@/components/portal/parts";
 import { site } from "@/content/site";
 import { dayAndTime } from "@/lib/crm/format";
 import { requirePortal } from "@/lib/portal/auth";
-import { bookingUrl, googleCalendarLink, nowMs, safeLink } from "@/lib/portal/links";
+import { googleCalendarLink, nowMs, safeLink } from "@/lib/portal/links";
 import type { PortalMeeting } from "@/lib/portal/types";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +18,8 @@ export default async function PortalCallsPage() {
   const isUpcoming = (m: PortalMeeting) => (m.status === "scheduled" || m.status === "rescheduled") && !!m.starts_at && Date.parse(m.starts_at) >= now;
   const upcoming = (all ?? []).filter(isUpcoming).sort((a, b) => Date.parse(a.starts_at ?? "") - Date.parse(b.starts_at ?? ""));
   const past = (all ?? []).filter((m) => !isUpcoming(m) && m.status === "completed" && m.starts_at);
-  const booking = bookingUrl();
+  const bookingResult = await db.rpc("portal_booking");
+  const booking = bookingResult.error ? null : safeLink(bookingResult.data as string | null);
   const askHref = `mailto:${site.contact.email}?subject=${encodeURIComponent("Another call")}`;
 
   return (

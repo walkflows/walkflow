@@ -5,12 +5,13 @@ import { portalSignOut } from "@/app/portal/login/actions";
 import type { PortalMe } from "@/lib/portal/types";
 
 /** Page frame for every signed-in portal page: brand, who is signed in, and a visible sign-out. */
-export type PortalSection = "home" | "invoices" | "files" | "calls";
+export type PortalSection = "home" | "invoices" | "files" | "calls" | "care";
 const SECTIONS: { key: PortalSection; label: string; href: string }[] = [
   { key: "home", label: "Home", href: "/portal" },
   { key: "invoices", label: "Invoices", href: "/portal/invoices" },
   { key: "files", label: "Files", href: "/portal/files" },
   { key: "calls", label: "Calls", href: "/portal/calls" },
+  { key: "care", label: "Care & referrals", href: "/portal/care" },
 ];
 
 export function PortalShell({ me, active, children }: { me: PortalMe; active?: PortalSection; children: ReactNode }) {
