@@ -2,12 +2,12 @@ import Link from "next/link";
 import { Icon, PortalCard, PortalShell, Pill, Tile } from "@/components/portal/parts";
 import { dayAndTime, plainDay } from "@/lib/crm/format";
 import { requirePortal } from "@/lib/portal/auth";
+import { safeLink } from "@/lib/portal/links";
 import { projectLabel, type PortalHome } from "@/lib/portal/types";
 
 export const dynamic = "force-dynamic";
 
 const label = (s: string) => s.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
-const safeLink = (url: string | null) => (url && /^https:\/\//i.test(url) ? url : null);
 
 export default async function PortalHomePage() {
   const { db, me } = await requirePortal();
@@ -17,7 +17,7 @@ export default async function PortalHomePage() {
   const active = home?.projects.filter((p) => p.status === "active").length ?? 0;
 
   return (
-    <PortalShell me={me}>
+    <PortalShell me={me} active="home">
       {!home ? (
         <>
           <h1 className="text-2xl text-ink sm:text-3xl">{first ? `Hello, ${first}` : "Welcome"}</h1>
@@ -38,18 +38,21 @@ export default async function PortalHomePage() {
               <div className="mt-6 grid gap-3 sm:grid-cols-3">
                 <Tile
                   icon="next"
+                  href={home.next_action ? `/portal/projects/${home.next_action.project_id}#phase-${home.next_action.phase_id}` : undefined}
                   label="Needs you"
                   value={home.next_action ? "1 thing to approve" : "Nothing right now"}
                   note={home.next_action ? `${home.next_action.phase_name}, ${home.next_action.project_name}` : "We will tell you when that changes."}
                 />
                 <Tile
                   icon="calendar"
+                  href="/portal/calls"
                   label={home.next_meeting?.mode === "chat" ? "Next chat" : "Next call"}
                   value={home.next_meeting ? dayAndTime(home.next_meeting.starts_at) : "None booked yet"}
                   note={home.next_meeting ? `${label(home.next_meeting.kind)} (Lagos time)` : undefined}
                 />
                 <Tile
                   icon="invoice"
+                  href="/portal/invoices"
                   label="Invoices"
                   value={home.invoices_due > 0 ? `${home.invoices_due} waiting` : "All clear"}
                   note={home.invoices_due > 0 ? "Details are in your email." : undefined}

@@ -334,7 +334,7 @@ export type PortalItems = {
   updates: (PortalItem & { summary: string; occurred_at: string })[];
   access: { email: string; active: boolean }[];
 };
-export type PortalAccessRow = { id: string; contact_id: string | null; email: string; name: string | null; active: boolean; invited_at: string; last_seen_at: string | null; approvals: number };
+export type PortalAccessRow = { id: string; contact_id: string | null; email: string; name: string | null; active: boolean; invited_at: string; last_seen_at: string | null; last_invoice_open_at?: string | null; approvals: number };
 /** What the client's portal returns (shape of the 0029 functions). */
 export type PortalPreview = {
   home: {
