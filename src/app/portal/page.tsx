@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PortalCard, PortalShell, Pill } from "@/components/portal/parts";
+import { Icon, PortalCard, PortalShell, Pill, Tile } from "@/components/portal/parts";
 import { dayAndTime, plainDay } from "@/lib/crm/format";
 import { requirePortal } from "@/lib/portal/auth";
 import { projectLabel, type PortalHome } from "@/lib/portal/types";
@@ -14,84 +14,119 @@ export default async function PortalHomePage() {
   const [homeResult] = await Promise.all([db.rpc("portal_home"), db.rpc("portal_touch")]); // "last seen" is best effort
   const home = homeResult.error ? null : (homeResult.data as PortalHome | null);
   const first = (me.name ?? "").trim().split(/\s+/)[0];
+  const active = home?.projects.filter((p) => p.status === "active").length ?? 0;
 
   return (
     <PortalShell me={me}>
-      <h1 className="text-2xl text-ink sm:text-3xl">{first ? `Hello, ${first}` : "Welcome"}</h1>
-      <p className="mt-1 text-sm text-muted">{me.client_name}</p>
-
       {!home ? (
-        <p role="alert" className="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-          We could not load your portal just now. Please refresh in a moment. If it keeps happening, contact Joshua.
-        </p>
+        <>
+          <h1 className="text-2xl text-ink sm:text-3xl">{first ? `Hello, ${first}` : "Welcome"}</h1>
+          <p role="alert" className="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+            We could not load your portal just now. Please refresh in a moment. If it keeps happening, contact Joshua.
+          </p>
+        </>
       ) : (
-        <div className="mt-6 grid items-start gap-5 lg:grid-cols-[1.2fr_1fr]">
-          <div className="grid min-w-0 gap-5">
-            <PortalCard title="What's next">
-              {home.next_action ? (
-                <p className="text-sm text-ink">
-                  <strong>Your approval is needed:</strong> {home.next_action.phase_name} of {home.next_action.project_name}. Approving online is coming soon. For now, Joshua will go through it with you by email or on a call.
-                </p>
-              ) : (
-                <p className="text-sm text-muted">Nothing needs you right now. We will let you know when it does.</p>
-              )}
-              {home.next_meeting && (
-                <p className="mt-3 text-sm text-ink">
-                  <strong>Next {home.next_meeting.mode === "chat" ? "chat" : "call"}:</strong> {label(home.next_meeting.kind)}, {dayAndTime(home.next_meeting.starts_at)} (Lagos time).
-                  {safeLink(home.next_meeting.meet_link) && (
-                    <>
-                      {" "}
-                      <a href={safeLink(home.next_meeting.meet_link) ?? undefined} target="_blank" rel="noopener noreferrer" className="font-semibold text-orange-dark underline underline-offset-2">
-                        Join link
-                      </a>
-                    </>
-                  )}
-                </p>
-              )}
-              {home.invoices_due > 0 && (
-                <p className="mt-3 text-sm text-ink">
-                  {home.invoices_due} invoice{home.invoices_due === 1 ? " is" : "s are"} waiting for payment. Please check your email for the details, or contact Joshua.
-                </p>
-              )}
-            </PortalCard>
+        <>
+          <section className="relative overflow-hidden rounded-[var(--radius-2xl)] bg-ink p-6 text-white sm:p-8">
+            <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-orange/30 blur-3xl" />
+            <div className="relative">
+              <p className="text-sm font-semibold text-orange">{me.client_name}</p>
+              <h1 className="mt-1 text-3xl text-white sm:text-4xl">{first ? `Hello, ${first}` : "Welcome"}</h1>
+              <p className="mt-2 max-w-xl text-white/80">
+                {active > 0 ? `Here is where things stand. ${active === 1 ? "One project is" : `${active} projects are`} in progress.` : "Here is where things stand."}
+              </p>
+              <div className="mt-6 grid gap-3 sm:grid-cols-3">
+                <Tile
+                  icon="next"
+                  label="Needs you"
+                  value={home.next_action ? "1 thing to approve" : "Nothing right now"}
+                  note={home.next_action ? `${home.next_action.phase_name}, ${home.next_action.project_name}` : "We will tell you when that changes."}
+                />
+                <Tile
+                  icon="calendar"
+                  label={home.next_meeting?.mode === "chat" ? "Next chat" : "Next call"}
+                  value={home.next_meeting ? dayAndTime(home.next_meeting.starts_at) : "None booked yet"}
+                  note={home.next_meeting ? `${label(home.next_meeting.kind)} (Lagos time)` : undefined}
+                />
+                <Tile
+                  icon="invoice"
+                  label="Invoices"
+                  value={home.invoices_due > 0 ? `${home.invoices_due} waiting` : "All clear"}
+                  note={home.invoices_due > 0 ? "Details are in your email." : undefined}
+                />
+              </div>
+            </div>
+          </section>
 
-            <PortalCard title="Latest updates">
-              {home.updates.length === 0 ? (
-                <p className="text-sm text-muted">No updates yet.</p>
+          <div className="mt-6 grid items-start gap-5 lg:grid-cols-[1.2fr_1fr]">
+            <div className="grid min-w-0 gap-5">
+              <PortalCard title="What's next" icon="next" className="border-l-4 border-l-orange">
+                {home.next_action ? (
+                  <p className="text-ink">
+                    <strong>Your approval is needed</strong> on {home.next_action.phase_name} of {home.next_action.project_name}. Approving online is coming soon. For now, Joshua will go through it with you by email or on a call.
+                  </p>
+                ) : (
+                  <p className="text-muted">You are all caught up. We will let you know here and by email when we need something from you.</p>
+                )}
+                {home.next_meeting && safeLink(home.next_meeting.meet_link) && (
+                  <p className="mt-4">
+                    <a
+                      href={safeLink(home.next_meeting.meet_link) ?? undefined}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-11 items-center rounded-full bg-orange px-5 text-sm font-semibold text-ink transition-colors hover:bg-orange-hover"
+                    >
+                      Join your {home.next_meeting.mode === "chat" ? "chat" : "call"}
+                    </a>
+                  </p>
+                )}
+              </PortalCard>
+
+              <PortalCard title="Latest updates" icon="updates">
+                {home.updates.length === 0 ? (
+                  <p className="text-muted">No updates yet. When we have news, it will show up here.</p>
+                ) : (
+                  <ol className="relative ml-2 border-l-2 border-border">
+                    {home.updates.map((u, i) => (
+                      <li key={i} className="relative pb-5 pl-6 last:pb-0">
+                        <span aria-hidden="true" className="absolute -left-[7px] top-1.5 h-3 w-3 rounded-full border-2 border-white bg-orange" />
+                        <p className="text-xs font-semibold text-muted">{plainDay(u.occurred_at.slice(0, 10))}</p>
+                        <p className="mt-0.5 whitespace-pre-line text-ink">{u.summary}</p>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </PortalCard>
+            </div>
+
+            <PortalCard title="Your projects" icon="folder">
+              {home.projects.length === 0 ? (
+                <p className="text-muted">Your project will appear here once Joshua shares it with you.</p>
               ) : (
-                <ul className="divide-y divide-border">
-                  {home.updates.map((u, i) => (
-                    <li key={i} className="py-3 text-sm text-ink first:pt-0 last:pb-0">
-                      <p className="whitespace-pre-line">{u.summary}</p>
-                      <p className="mt-1 text-xs text-muted">{plainDay(u.occurred_at.slice(0, 10))}</p>
+                <ul className="grid gap-3">
+                  {home.projects.map((p) => (
+                    <li key={p.id}>
+                      <Link
+                        href={`/portal/projects/${p.id}`}
+                        className="group block rounded-xl border border-border p-4 transition-colors hover:border-orange-dark hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-dark"
+                      >
+                        <span className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-semibold text-ink">{p.name}</span>
+                          <Pill tone={p.status === "completed" ? "good" : "neutral"}>{projectLabel(p.status)}</Pill>
+                        </span>
+                        {p.due_on && <span className="mt-1 block text-xs text-muted">Target date: {plainDay(p.due_on)}</span>}
+                        <span className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-orange-dark">
+                          See what is done and what is next
+                          <Icon name="next" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                        </span>
+                      </Link>
                     </li>
                   ))}
                 </ul>
               )}
             </PortalCard>
           </div>
-
-          <PortalCard title="Your projects">
-            {home.projects.length === 0 ? (
-              <p className="text-sm text-muted">Your project will appear here once Joshua shares it with you.</p>
-            ) : (
-              <ul className="grid gap-3">
-                {home.projects.map((p) => (
-                  <li key={p.id}>
-                    <Link href={`/portal/projects/${p.id}`} className="block rounded-xl border border-border p-4 transition-colors hover:border-orange-dark hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-dark">
-                      <span className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-semibold text-ink">{p.name}</span>
-                        <Pill tone={p.status === "completed" ? "good" : "neutral"}>{projectLabel(p.status)}</Pill>
-                      </span>
-                      {p.due_on && <span className="mt-1 block text-xs text-muted">Target date: {plainDay(p.due_on)}</span>}
-                      <span className="mt-2 block text-sm font-semibold text-orange-dark">See progress →</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </PortalCard>
-        </div>
+        </>
       )}
     </PortalShell>
   );
