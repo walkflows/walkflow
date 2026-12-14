@@ -353,7 +353,7 @@ export type PortalPreview = {
   };
   projects: {
     project: { id: string; name: string; service: string | null; status: string; due_on: string | null };
-    phases: { id: string; number: number; name: string; scope: string | null; status: string; price_amount: number | null; currency: string | null; deposit_percent: number; approval: { approved_by: string; approved_at: string } | null; proposal: { id: string; number: string; title: string; status: string; valid_until: string | null; total: number; currency: string; lines: { description: string; quantity: number; unit_price: number }[] } | null }[];
+    phases: { id: string; number: number; name: string; scope: string | null; status: string; price_amount: number | null; currency: string | null; deposit_percent: number; approval: { approved_by: string; approved_at: string } | null; milestones?: PortalMilestone[]; proposal: { id: string; number: string; title: string; status: string; valid_until: string | null; total: number; currency: string; terms?: string | null; lines: { description: string; quantity: number; unit_price: number }[] } | null }[];
     steps: { title: string; due_on: string | null; done: boolean }[];
   }[];
   invoices: { id: string; number: string; title: string; status: string; total: number; currency: string; due_on: string | null; paid_on: string | null }[];
@@ -363,6 +363,7 @@ export type PortalPreview = {
   review: PortalReviewItem[];
   referrals: PortalReferrals;
 };
+export type PortalMilestone = { name: string; amount: number; currency: string; due: "acceptance" | "halfway" | "delivery" | "date"; due_on: string | null; state: "planned" | "invoiced" | "paid"; invoice_id: string | null; work: "waiting" | "started" | "done" };
 export type PortalCarePlan = { covers: string; billing: "one_off" | "monthly"; price: number; currency: string; starts_on: string; ends_on: string | null; status: string; next_payment: { amount: number; currency: string; due_on: string | null } | null; project_name: string | null };
 export type PortalReviewItem = { project_name: string; asked_on: string; result: "received" | "declined" | null; review_on: string | null };
 export type PortalReferrals = { percent: number; welcome_percent: number; successful: number; pending: number; tier: string | null; next_tier: { name: string; at: number } | null; balances: { currency: string; amount: number }[] };

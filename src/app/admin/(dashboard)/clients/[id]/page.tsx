@@ -191,6 +191,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
             <ActionForm action={addFileLink.bind(null, client.id)} submitLabel="Add link" tone="dark" resetOnSuccess className="grid gap-3 sm:grid-cols-2">
               <Field name="label" label="Name" maxLength={200} required />
               <Field name="url" label="Google Drive link" type="url" maxLength={1000} required help="Links only. Never save passwords here." />
+              <Checkbox name="shared" label="For client (they can see this link in their portal)" defaultChecked />
             </ActionForm>
           </Card>
 

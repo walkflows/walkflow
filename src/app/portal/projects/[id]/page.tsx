@@ -6,9 +6,17 @@ import { Icon, PortalCard, PortalShell, Pill, ProgressRing } from "@/components/
 import { isUuid } from "@/lib/blog/validate";
 import { day, money, plainDay } from "@/lib/crm/format";
 import { requirePortal } from "@/lib/portal/auth";
+import { orderName } from "@/lib/crm/order";
 import { phaseHelp, phaseLabel, projectLabel, stepProgress, type PortalProject } from "@/lib/portal/types";
 
 export const dynamic = "force-dynamic";
+
+function dueText(due: string, on: string | null): string {
+  if (due === "acceptance") return "Due when you accept";
+  if (due === "halfway") return "Due halfway through";
+  if (due === "delivery") return "Due on delivery";
+  return on ? `Due ${plainDay(on)}` : "Due on a set date";
+}
 
 const DONE = new Set(["delivered", "approved"]);
 const NOW = new Set(["proposal", "review", "building"]);
@@ -49,7 +57,7 @@ export default async function PortalProjectPage({ params }: { params: Promise<{ 
       </section>
 
       {phases.length > 0 && (
-        <nav aria-label="Project phases" className="mt-6">
+        <nav aria-label="Project orders" className="mt-6">
           <ol className="flex flex-wrap gap-2">
             {phases.map((ph) => {
               const state = DONE.has(ph.status) ? "done" : NOW.has(ph.status) ? "now" : "later";
@@ -62,8 +70,8 @@ export default async function PortalProjectPage({ params }: { params: Promise<{ 
                     }`}
                   >
                     {state === "done" ? <Icon name="check" className="h-4 w-4" /> : <span aria-hidden="true">{ph.number}</span>}
-                    <span className="sr-only">Phase {ph.number}: </span>
-                    {ph.name}
+                    <span className="sr-only">Order {ph.number}: </span>
+                    {orderName(ph)}
                   </a>
                 </li>
               );
@@ -76,12 +84,12 @@ export default async function PortalProjectPage({ params }: { params: Promise<{ 
         <div className="grid min-w-0 gap-5">
           {phases.length === 0 ? (
             <PortalCard title="The plan" icon="spark">
-              <p className="text-muted">The phases of your project will appear here once Joshua shares them.</p>
+              <p className="text-muted">The orders of your project will appear here once Joshua shares them.</p>
             </PortalCard>
           ) : (
             phases.map((ph) => (
               <div key={ph.id} id={`phase-${ph.id}`} className="scroll-mt-4">
-                <PortalCard title={`Phase ${ph.number}: ${ph.name}`} icon={DONE.has(ph.status) ? "check" : "spark"}>
+                <PortalCard title={/^Phase \d+$/.test(ph.name) ? `Order ${ph.number}` : `Order ${ph.number}: ${ph.name}`} icon={DONE.has(ph.status) ? "check" : "spark"}>
                   <p className="flex flex-wrap items-center gap-2">
                     <Pill tone={ph.status === "delivered" || ph.status === "approved" ? "good" : ph.status === "proposal" || ph.status === "review" ? "attention" : "neutral"}>{phaseLabel(ph.status)}</Pill>
                   </p>
@@ -89,16 +97,45 @@ export default async function PortalProjectPage({ params }: { params: Promise<{ 
                   {ph.scope && <p className="mt-4 whitespace-pre-line text-ink">{ph.scope}</p>}
                   {ph.price_amount != null && ph.currency && (
                     <p className="mt-4 rounded-xl bg-surface px-4 py-3 text-ink">
-                      <span className="text-sm text-muted">Price for this phase</span>
+                      <span className="text-sm text-muted">Price for this order</span>
                       <br />
                       <strong className="text-lg">{money(ph.price_amount, ph.currency)}</strong>
                       {ph.deposit_percent > 0 && <span className="text-muted"> · {ph.deposit_percent}% deposit to start</span>}
                     </p>
                   )}
+                  {ph.milestones && ph.milestones.length > 0 && (
+                    <div className="mt-4 rounded-xl border border-border p-4">
+                      <h3 className="text-sm text-ink">Payment plan</h3>
+                      <ul className="mt-2 grid gap-2 text-sm text-ink">
+                        {ph.milestones.map((m, i) => (
+                          <li key={i} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface px-3 py-2">
+                            <span className="min-w-0">
+                              <span className="font-semibold">{m.name}</span>
+                              <span className="block text-xs text-muted">{dueText(m.due, m.due_on)}</span>
+                            </span>
+                            <span className="flex flex-none flex-wrap items-center gap-2">
+                              <strong>{money(m.amount, m.currency)}</strong>
+                              {m.state === "paid" ? (
+                                <Pill tone="good">Paid</Pill>
+                              ) : m.state === "invoiced" && m.invoice_id ? (
+                                <Link href={`/portal/invoices/${m.invoice_id}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-orange-dark underline underline-offset-2">
+                                  Invoice ready: open
+                                </Link>
+                              ) : (
+                                <Pill tone="neutral">Not due yet</Pill>
+                              )}
+                              {m.work === "started" && <Pill tone="neutral">Work started</Pill>}
+                              {m.work === "done" && <Pill tone="good">Work done</Pill>}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                   {ph.proposal && (
                     <details className="mt-3 rounded-xl border border-border p-3">
                       <summary className="cursor-pointer text-sm font-semibold text-ink">
-                        See the full proposal ({ph.proposal.number}) · {money(ph.proposal.total, ph.proposal.currency)}
+                        See the full offer ({ph.proposal.number}) · {money(ph.proposal.total, ph.proposal.currency)}
                       </summary>
                       <ul className="mt-3 grid gap-2 text-sm text-ink">
                         {ph.proposal.lines.map((l, i) => (
@@ -117,8 +154,7 @@ export default async function PortalProjectPage({ params }: { params: Promise<{ 
                     <p role="status" className="mt-4 flex gap-2.5 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-900">
                       <Icon name="check" className="mt-0.5 h-4 w-4 flex-none" />
                       <span>
-                        <strong>Approved</strong> by {ph.approval.approved_by} on {day(ph.approval.approved_at)}.
-                        {ph.deposit_percent > 0 && ph.status === "approved" ? " Joshua will send the deposit invoice next." : ""}
+                        <strong>Accepted</strong> by {ph.approval.approved_by} on {day(ph.approval.approved_at)}, who agreed to the terms.
                       </span>
                     </p>
                   ) : ph.status === "proposal" && ph.proposal?.status === "sent" ? (
@@ -126,10 +162,11 @@ export default async function PortalProjectPage({ params }: { params: Promise<{ 
                       projectId={project.id}
                       phaseId={ph.id}
                       documentId={ph.proposal.id}
-                      phaseName={`Phase ${ph.number}: ${ph.name}`}
+                      phaseName={/^Phase \d+$/.test(ph.name) ? `Order ${ph.number}` : `Order ${ph.number}: ${ph.name}`}
+                      projectName={project.name}
                       priceText={ph.price_amount != null && ph.currency ? money(ph.price_amount, ph.currency) : null}
                       depositText={ph.deposit_percent > 0 ? `${ph.deposit_percent}% deposit to start` : null}
-                      questionHref={`mailto:${site.contact.email}?subject=${encodeURIComponent(`Question about ${project.name}, Phase ${ph.number}`)}`}
+                      questionHref={`mailto:${site.contact.email}?subject=${encodeURIComponent(`Question about ${project.name}, Order ${ph.number}`)}`}
                     />
                   ) : null}
                 </PortalCard>

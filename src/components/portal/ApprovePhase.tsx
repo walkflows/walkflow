@@ -6,14 +6,15 @@ import { approvePhase, type ApproveState } from "@/app/portal/projects/[id]/acti
 const initial: ApproveState = { status: "idle", message: "" };
 
 /**
- * Two deliberate steps so nobody approves by accident: "Approve this phase" opens a summary of exactly what they are agreeing to,
- * then they type their name, tick the box and press "Yes, I approve". The answer is only shown as done after the database confirms it.
+ * Two deliberate steps so nobody accepts by accident: "Accept this offer" opens a summary of exactly what they are agreeing to,
+ * then they type their name, tick "I agree to the terms" and press "Yes, I accept". Accepting is the agreement. The answer is only shown as done after the database confirms it.
  */
 export function ApprovePhase({
   projectId,
   phaseId,
   documentId,
   phaseName,
+  projectName,
   priceText,
   depositText,
   questionHref,
@@ -22,6 +23,7 @@ export function ApprovePhase({
   phaseId: string;
   documentId: string;
   phaseName: string;
+  projectName: string;
   priceText: string | null;
   depositText: string | null;
   questionHref: string;
@@ -32,8 +34,12 @@ export function ApprovePhase({
   if (state.status === "done") {
     return (
       <div role="status" className="mt-4 rounded-xl border border-green-200 bg-green-50 px-4 py-4 text-green-900">
-        <p className="font-semibold">{state.already ? "This phase is already approved." : "Thank you. Your approval is recorded."}</p>
-        {!state.already && <p className="mt-1 text-sm">Joshua has been told and will be in touch about the next step.</p>}
+        <p className="font-semibold">{state.already ? "This offer is already accepted." : "Thank you. You have accepted this offer."}</p>
+        {!state.already && (
+          <p className="mt-1 text-sm">
+            {state.invoiced ? "Your first invoice is ready in your portal under Invoices. Joshua has been told and will be in touch." : "Joshua has been told and will be in touch about the next step."}
+          </p>
+        )}
       </div>
     );
   }
@@ -41,7 +47,7 @@ export function ApprovePhase({
   return (
     <div className="mt-4 rounded-xl border border-orange/40 bg-orange/10 p-4">
       <p className="font-semibold text-ink">Your turn</p>
-      <p className="mt-1 text-sm text-ink">Have a look at the proposal above. When you are happy to go ahead, approve this phase. If you have a question first, just ask.</p>
+      <p className="mt-1 text-sm text-ink">Have a look at the offer above, including the payment plan. When you are happy to go ahead, accept it. If you have a question first, just ask.</p>
       {!open ? (
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <button
@@ -50,7 +56,7 @@ export function ApprovePhase({
             aria-expanded={false}
             className="inline-flex min-h-11 items-center rounded-full bg-orange px-5 text-sm font-semibold text-ink transition-colors hover:bg-orange-hover"
           >
-            Approve this phase
+            Accept this offer
           </button>
           <a href={questionHref} className="inline-flex min-h-11 items-center text-sm font-semibold text-orange-dark underline underline-offset-2">
             I have a question first
@@ -59,21 +65,22 @@ export function ApprovePhase({
       ) : (
         <form action={action} className="mt-4 grid gap-4 rounded-xl bg-white p-4 ring-1 ring-border">
           <input type="hidden" name="project" value={projectId} />
+          <input type="hidden" name="projectName" value={projectName} />
           <input type="hidden" name="phase" value={phaseId} />
           <input type="hidden" name="document" value={documentId} />
           <div>
-            <p className="font-semibold text-ink">You are approving: {phaseName}</p>
+            <p className="font-semibold text-ink">You are accepting: {phaseName}</p>
             {priceText && (
               <p className="mt-1 text-sm text-muted">
                 Price {priceText}
                 {depositText ? `, ${depositText}` : ""}.
               </p>
             )}
-            <p className="mt-1 text-sm text-muted">Approving means you agree to go ahead on the terms in the proposal. Nothing is charged by clicking this; Joshua will send the invoice separately.</p>
+            <p className="mt-1 text-sm text-muted">Accepting is your agreement to go ahead on the terms and payment plan in the offer. Nothing is charged by clicking this. Each invoice appears in your portal when it is due.</p>
           </div>
           <div>
             <label htmlFor={`approve-name-${phaseId}`} className="block text-sm font-semibold text-ink">
-              Type your full name to approve
+              Type your full name to accept
             </label>
             <input
               id={`approve-name-${phaseId}`}
@@ -89,7 +96,7 @@ export function ApprovePhase({
           </div>
           <label className="flex items-start gap-3 text-sm text-ink">
             <input type="checkbox" name="agree" value="yes" required className="mt-1 h-5 w-5 flex-none accent-[var(--color-orange-dark)]" />
-            <span>I have read the proposal and I am happy for WALKFLOW to go ahead with this phase.</span>
+            <span>I agree to the terms of this offer, including the payment plan.</span>
           </label>
           {state.status === "error" && (
             <p id={`approve-error-${phaseId}`} role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
@@ -102,7 +109,7 @@ export function ApprovePhase({
               disabled={pending}
               className="inline-flex min-h-11 items-center rounded-full bg-orange px-5 text-sm font-semibold text-ink transition-colors hover:bg-orange-hover disabled:pointer-events-none disabled:opacity-60"
             >
-              {pending ? "Recording…" : "Yes, I approve"}
+              {pending ? "Recording…" : "Yes, I accept"}
             </button>
             <button type="button" onClick={() => setOpen(false)} disabled={pending} className="inline-flex min-h-11 items-center text-sm font-semibold text-muted underline underline-offset-2">
               Not yet

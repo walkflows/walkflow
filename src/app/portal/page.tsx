@@ -41,8 +41,8 @@ export default async function PortalHomePage() {
                   icon="next"
                   href={home.next_action ? `/portal/projects/${home.next_action.project_id}#phase-${home.next_action.phase_id}` : undefined}
                   label="Needs you"
-                  value={home.next_action ? "1 thing to approve" : "Nothing right now"}
-                  note={home.next_action ? `${home.next_action.phase_name}, ${home.next_action.project_name}` : "We will tell you when that changes."}
+                  value={home.next_action ? "1 thing to accept" : "Nothing right now"}
+                  note={home.next_action ? `${home.next_action.phase_name.replace(/^Phase (\d+)$/, "Order $1")}, ${home.next_action.project_name}` : "We will tell you when that changes."}
                 />
                 <Tile
                   icon="calendar"
@@ -67,7 +67,7 @@ export default async function PortalHomePage() {
               <PortalCard title="What's next" icon="next" className="border-l-4 border-l-orange">
                 {home.next_action ? (
                   <p className="text-ink">
-                    <strong>Your approval is needed</strong> on {home.next_action.phase_name} of {home.next_action.project_name}. Have a look at the proposal and approve it when you are happy to go ahead.
+                    <strong>Your acceptance is needed</strong> on {home.next_action.phase_name.replace(/^Phase (\d+)$/, "Order $1")} of {home.next_action.project_name}. Have a look at the offer and accept it when you are happy to go ahead.
                   </p>
                 ) : (
                   <p className="text-muted">You are all caught up. We will let you know here and by email when we need something from you.</p>
@@ -78,7 +78,7 @@ export default async function PortalHomePage() {
                       href={`/portal/projects/${home.next_action.project_id}#phase-${home.next_action.phase_id}`}
                       className="inline-flex min-h-11 items-center rounded-full bg-orange px-5 text-sm font-semibold text-ink transition-colors hover:bg-orange-hover"
                     >
-                      Review and approve
+                      Review and accept
                     </Link>
                   </p>
                 )}

@@ -5,24 +5,18 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { signOut } from "@/app/admin/(dashboard)/actions";
 import { BrandMark } from "@/components/admin/BrandMark";
-import { IconAlert, IconAt, IconBell, IconBlog, IconCalendar, IconChart, IconColumns, IconComment, IconFolder, IconGift, IconGlobe, IconInbox, IconLogout, IconSettings, IconUsers, IconWallet } from "@/components/admin/icons";
+import { IconAt, IconBell, IconBlog, IconCalendar, IconFolder, IconGlobe, IconLogout, IconSettings, IconUsers, IconWallet } from "@/components/admin/icons";
 import { adminDisplayName, adminNav } from "@/content/admin-nav";
 import { cx } from "@/lib/utils";
 
 const navIcons: Record<string, ReactNode> = {
   blog: <IconBlog />,
-  comments: <IconComment />,
   today: <IconBell />,
-  leads: <IconInbox />,
-  pipeline: <IconColumns />,
-  clients: <IconUsers />,
+  people: <IconUsers />,
   projects: <IconFolder />,
   meetings: <IconCalendar />,
-  referrals: <IconGift />,
   money: <IconWallet />,
-  reports: <IconChart />,
-  alerts: <IconAlert />,
-  automation: <IconSettings />,
+  settings: <IconSettings />,
   subscribers: <IconAt />,
 };
 
@@ -56,9 +50,9 @@ export function AdminSidebar({ email, pendingComments = 0, onNavigate }: { email
             <p className="px-3 pb-1.5 text-xs font-medium text-white/45">{group}</p>
             <ul className="space-y-0.5">
               {items.map((item) => {
-                // The most specific matching link wins (Automation settings sits inside the Alerts address).
+                // A menu item is also active on the other pages that are tabs of it (People: Pipeline and Clients).
                 const matches = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
-                const active = matches(item.href) && !adminNav.some((o) => o.href.length > item.href.length && matches(o.href));
+                const active = [item.href, ...(item.also ?? [])].some(matches);
                 return (
                   <li key={item.id}>
                     <Link
@@ -69,7 +63,7 @@ export function AdminSidebar({ email, pendingComments = 0, onNavigate }: { email
                     >
                       <span className={cx("flex-none [&>svg]:h-[1.15rem] [&>svg]:w-[1.15rem]", active && "text-orange")}>{navIcons[item.id]}</span>
                       <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                      {item.id === "comments" && pendingComments > 0 && (
+                      {item.id === "blog" && pendingComments > 0 && (
                         <span className="grid h-5 min-w-5 flex-none place-items-center rounded-full bg-orange px-1.5 text-[0.7rem] font-semibold leading-none text-navy-deep">
                           <span aria-hidden="true">{pendingComments > 99 ? "99+" : pendingComments}</span>
                           <span className="sr-only">{pendingComments} waiting for approval</span>
