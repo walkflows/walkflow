@@ -1487,6 +1487,7 @@ export default async function ProjectPage({
                 required
                 help="Links only. Never save passwords here."
               />
+              <Checkbox name="shared" label="For client (they can see this link in their portal)" defaultChecked />
             </ActionForm>
           </Card>
 

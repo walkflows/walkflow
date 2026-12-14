@@ -153,7 +153,7 @@ export async function addActivity(clientId: string, leadId: string | null, form:
 }
 
 export async function addFileLink(clientId: string, form: FormData): Promise<CrmResult> {
-  return save([clientId], checkFileLink(fields(form)), ({ db }, clean) => db.rpc("crm_file_add", { p_client: clientId, p_label: clean.label, p_url: clean.url }));
+  return save([clientId], checkFileLink(fields(form)), ({ db }, clean) => db.rpc("crm_file_add", { p_client: clientId, p_label: clean.label, p_url: clean.url, p_shared: form.get("shared") === "true" }));
 }
 
 export async function removeFileLink(clientId: string, fileId: string): Promise<CrmResult> {
@@ -207,7 +207,7 @@ export async function addProjectNote(projectId: string, form: FormData): Promise
 }
 
 export async function addProjectFile(projectId: string, form: FormData): Promise<CrmResult> {
-  return save([projectId], checkFileLink(fields(form)), ({ db }, clean) => db.rpc("crm_project_file_add", { p_project: projectId, p_label: clean.label, p_url: clean.url }));
+  return save([projectId], checkFileLink(fields(form)), ({ db }, clean) => db.rpc("crm_project_file_add", { p_project: projectId, p_label: clean.label, p_url: clean.url, p_shared: form.get("shared") === "true" }));
 }
 
 /** Step 11F: a call or chat agreed outside the booking page, on a lead, client or project. */

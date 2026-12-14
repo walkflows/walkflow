@@ -8,8 +8,8 @@ export type PortalPhase = PortalProject["phases"][number];
 
 const PHASE_LABELS: Record<string, string> = {
   planned: "Planned",
-  proposal: "Waiting for your approval",
-  approved: "Approved",
+  proposal: "Waiting for your acceptance",
+  approved: "Accepted",
   building: "In progress",
   review: "Ready for your review",
   delivered: "Delivered",
@@ -26,8 +26,8 @@ export const stepProgress = (steps: { done: boolean }[]): number | null => (step
 /** One plain sentence per phase status, so a client never has to guess what a label means. */
 const PHASE_HELP: Record<string, string> = {
   planned: "Coming up. Nothing is needed from you yet.",
-  proposal: "We have written this part up. Please read it and tell Joshua if you are happy to go ahead.",
-  approved: "You have said yes. We will start soon.",
+  proposal: "We have written this order up. Please read it and accept it if you are happy to go ahead.",
+  approved: "You have accepted. We will start soon.",
   building: "We are working on this right now.",
   review: "It is ready. Please have a look and tell us what you think.",
   delivered: "Finished and handed over.",

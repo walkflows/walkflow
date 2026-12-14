@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { AdminTabs } from "@/components/admin/AdminTabs";
 import { Greeting } from "@/components/admin/Greeting";
 import { adminDisplayName } from "@/content/admin-nav";
 import { cx } from "@/lib/utils";
@@ -19,6 +20,7 @@ export function AdminPage({ title, description, actions, narrow, greet, children
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </header>
+      <AdminTabs />
       <div className={cx("px-5 py-6 sm:px-8", narrow && "max-w-4xl")}>{children}</div>
     </div>
   );
