@@ -57,6 +57,7 @@ export const mainNav: NavItem[] = [
       { label: "Email Marketing", href: "/services/email-marketing" },
       { label: "Web Design", href: "/services/web-design" },
       { label: "Mobile App Development", href: "/services/mobile-app-development" },
+      { label: "More Services", href: "/services/more-services" },
     ],
   },
   {
@@ -102,6 +103,7 @@ export const footerNav = {
     { label: "Email Marketing", href: "/services/email-marketing" },
     { label: "Web Design", href: "/services/web-design" },
     { label: "Mobile App Development", href: "/services/mobile-app-development" },
+    { label: "More Services", href: "/services/more-services" },
   ],
   /**
    * Privacy Policy approved and added 8 Oct 2026. Cookie Policy, Website
