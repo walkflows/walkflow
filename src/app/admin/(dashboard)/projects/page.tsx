@@ -27,11 +27,6 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
     <AdminPage
       title="Projects"
       description="Each project's next step and next deadline. Start one from a lead or a client."
-      actions={
-        <Link href="/admin/quick-add" className={adminBtn.primary}>
-          Add client from off-site
-        </Link>
-      }
     >
       {!result.data ? (
         <Problem problem={result.problem} />

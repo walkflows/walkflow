@@ -61,7 +61,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
             Money
           </Link>
           <Link href={`/admin/quick-add?client=${client.id}`} className={adminBtn.outline}>
-            New project (agreed off-site)
+            New project
           </Link>
           <Link href={`/admin/leads/new?client=${client.id}`} className={adminBtn.primary}>
             Add lead
@@ -135,11 +135,6 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
             <>
               <Card
                 title="Projects"
-                aside={
-                  <Link href={`/admin/projects/new?client=${client.id}`} className={adminBtn.outline}>
-                    Add project
-                  </Link>
-                }
               >
                 {work.data.projects.length === 0 ? (
                   <p className="text-sm text-muted">No projects yet.</p>

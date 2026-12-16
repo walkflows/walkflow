@@ -367,3 +367,6 @@ export type PortalMilestone = { name: string; amount: number; currency: string; 
 export type PortalCarePlan = { covers: string; billing: "one_off" | "monthly"; price: number; currency: string; starts_on: string; ends_on: string | null; status: string; next_payment: { amount: number; currency: string; due_on: string | null } | null; project_name: string | null };
 export type PortalReviewItem = { project_name: string; asked_on: string; result: "received" | "declined" | null; review_on: string | null };
 export type PortalReferrals = { percent: number; welcome_percent: number; successful: number; pending: number; tier: string | null; next_tier: { name: string; at: number } | null; balances: { currency: string; amount: number }[] };
+
+export type SearchHit = { id: string; title: string; detail: string; project_id?: string };
+export type SearchResults = Record<"clients" | "leads" | "projects" | "orders" | "documents", SearchHit[]>;

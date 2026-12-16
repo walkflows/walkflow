@@ -1,5 +1,6 @@
 "use client";
 
+import { canCreatePortalUsers } from "@/lib/supabase/portal-user";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type ReactNode } from "react";
@@ -207,7 +208,8 @@ export function PortalSharing({ items, previewHref }: { items: PortalItems; prev
 export function PortalAccess({ clientId, contacts, access }: { clientId: string; contacts: Contact[]; access: PortalAccessRow[] }) {
   return (
     <div className="grid gap-3">
-      <p className="text-sm text-muted">Only people listed here can use the portal, and only for this client. A person can sign in only when you have also added the same email under Supabase, Authentication, Users.</p>
+      <p className="text-sm text-muted">Only people listed here can use the portal, and only for this client.{" "}
+        {canCreatePortalUsers() ? "Giving access also creates their sign-in account. Send them portal.walkflow.tech; they sign in with this email." : "A person can sign in only when you have also added the same email under Supabase, Authentication, Users."}</p>
       <ul className="divide-y divide-border">
         {contacts.map((c) => {
           const a = access.find((x) => x.contact_id === c.id);

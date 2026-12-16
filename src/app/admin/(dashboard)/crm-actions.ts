@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getAdmin, type AdminContext } from "@/lib/admin/auth";
 import { isUuid } from "@/lib/blog/validate";
 import { portalOrigin } from "@/lib/blog/config";
+import { ensurePortalUser } from "@/lib/supabase/portal-user";
 import { emailClient, type OfferEmailKind, type Person } from "@/lib/crm/offer-email";
 import {
   checkActivity,
@@ -421,10 +422,19 @@ export async function postPortalUpdate(projectId: string, form: FormData): Promi
   return save([projectId], checked, ({ db }, clean) => db.rpc("crm_portal_post_update", { p_project: projectId, p_text: clean.text }));
 }
 
-/** Give a contact portal access, or switch it off. Sign-in emails start in step P3. */
+/** Give a contact portal access (and make their sign-in account), or switch it off. Switching off keeps the account. */
 export async function setPortalAccess(contactId: string, action: "invite" | "off"): Promise<CrmResult> {
   if (action !== "invite" && action !== "off") return { ok: false, error: NOT_FOUND };
-  return save([contactId], nothing, ({ db }) => db.rpc("crm_portal_access_set", { p_contact: contactId, p_action: action }));
+  let email = "";
+  const saved = await save([contactId], nothing, async ({ db }) => {
+    const res = await db.rpc("crm_portal_access_set", { p_contact: contactId, p_action: action });
+    email = String((res.data as { email?: string } | null)?.email ?? "");
+    return res;
+  });
+  if (!saved.ok || action !== "invite" || !email) return saved;
+  return (await ensurePortalUser(email)) === "failed"
+    ? { ok: false, error: "Access is on, but the sign-in account was not created. Refresh, switch off and on again, or add this email in Supabase under Authentication, Users." }
+    : saved;
 }
 
 /**
