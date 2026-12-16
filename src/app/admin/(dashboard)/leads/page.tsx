@@ -44,7 +44,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   const now = new Date().toISOString();
 
   return (
-    <AdminPage title="Leads" description="Every enquiry and opportunity, tagged by where it came from." actions={add}>
+    <AdminPage title="Leads" description="Every enquiry and opportunity, tagged by where it came from.">
       <Tabs
         label="Lead views"
         tabs={views.map((v) => ({ href: v.id === "active" ? "/admin/leads" : `/admin/leads?show=${v.id}`, label: v.label, current: show === v.id, count: v.id === "overdue" || v.id === "review" ? counts[v.id] : undefined }))}

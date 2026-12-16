@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { signOut } from "@/app/admin/(dashboard)/actions";
 import { BrandMark } from "@/components/admin/BrandMark";
-import { IconAt, IconBell, IconBlog, IconCalendar, IconFolder, IconGlobe, IconLogout, IconSettings, IconUsers, IconWallet } from "@/components/admin/icons";
+import { IconBell, IconBlog, IconFolder, IconGlobe, IconLogout, IconSettings, IconUsers, IconWallet } from "@/components/admin/icons";
 import { adminDisplayName, adminNav } from "@/content/admin-nav";
 import { cx } from "@/lib/utils";
 
@@ -14,13 +14,11 @@ const navIcons: Record<string, ReactNode> = {
   today: <IconBell />,
   people: <IconUsers />,
   projects: <IconFolder />,
-  meetings: <IconCalendar />,
   money: <IconWallet />,
   settings: <IconSettings />,
-  subscribers: <IconAt />,
 };
 
-const groups = [...new Set(adminNav.map((i) => i.group))].map((g) => [g, adminNav.filter((i) => i.group === g && i.status === "live")] as const);
+const items = adminNav.filter((i) => i.status === "live");
 
 /** The sidebar contents. Used fixed on desktop and inside the drawer on mobile (`onNavigate` closes the drawer). */
 export function AdminSidebar({ email, pendingComments = 0, onNavigate }: { email: string; pendingComments?: number; onNavigate?: () => void }) {
@@ -42,40 +40,38 @@ export function AdminSidebar({ email, pendingComments = 0, onNavigate }: { email
         <Link href="/admin/leads/new" onClick={onNavigate} className="flex min-h-10 items-center justify-center rounded-lg bg-orange px-3 text-sm font-semibold text-navy-deep transition-colors hover:bg-orange-hover">
           + Add lead
         </Link>
+        <Link href="/admin/quick-add" onClick={onNavigate} className="mt-2 flex min-h-10 items-center justify-center rounded-lg border border-white/20 px-3 text-sm font-semibold text-white transition-colors hover:border-orange hover:text-orange">
+          + Add client &amp; project
+        </Link>
       </div>
 
-      <nav aria-label="Admin sections" className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
-        {groups.map(([group, items]) => (
-          <div key={group} className="mt-4 first:mt-1">
-            <p className="px-3 pb-1.5 text-xs font-medium text-white/45">{group}</p>
-            <ul className="space-y-0.5">
-              {items.map((item) => {
-                // A menu item is also active on the other pages that are tabs of it (People: Pipeline and Clients).
-                const matches = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
-                const active = [item.href, ...(item.also ?? [])].some(matches);
-                return (
-                  <li key={item.id}>
-                    <Link
-                      href={item.href}
-                      onClick={onNavigate}
-                      aria-current={active ? "page" : undefined}
-                      className={cx("relative flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors", active ? "bg-white/10 text-white before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-orange" : "text-white/70 hover:bg-white/5 hover:text-white")}
-                    >
-                      <span className={cx("flex-none [&>svg]:h-[1.15rem] [&>svg]:w-[1.15rem]", active && "text-orange")}>{navIcons[item.id]}</span>
-                      <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                      {item.id === "blog" && pendingComments > 0 && (
-                        <span className="grid h-5 min-w-5 flex-none place-items-center rounded-full bg-orange px-1.5 text-[0.7rem] font-semibold leading-none text-navy-deep">
-                          <span aria-hidden="true">{pendingComments > 99 ? "99+" : pendingComments}</span>
-                          <span className="sr-only">{pendingComments} waiting for approval</span>
-                        </span>
-                      )}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
+      <nav aria-label="Admin sections" className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 pt-1">
+        <ul className="space-y-0.5">
+            {items.map((item) => {
+              // A menu item is also active on the other pages that are tabs of it (People: Pipeline and Clients).
+              const matches = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+              const active = [item.href, ...(item.also ?? [])].some(matches);
+              return (
+                <li key={item.id}>
+                  <Link
+                    href={item.href}
+                    onClick={onNavigate}
+                    aria-current={active ? "page" : undefined}
+                    className={cx("relative flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors", active ? "bg-white/10 text-white before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-orange" : "text-white/70 hover:bg-white/5 hover:text-white")}
+                  >
+                    <span className={cx("flex-none [&>svg]:h-[1.15rem] [&>svg]:w-[1.15rem]", active && "text-orange")}>{navIcons[item.id]}</span>
+                    <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                    {item.id === "blog" && pendingComments > 0 && (
+                      <span className="grid h-5 min-w-5 flex-none place-items-center rounded-full bg-orange px-1.5 text-[0.7rem] font-semibold leading-none text-navy-deep">
+                        <span aria-hidden="true">{pendingComments > 99 ? "99+" : pendingComments}</span>
+                        <span className="sr-only">{pendingComments} waiting for approval</span>
+                      </span>
+                    )}
+                  </Link>
+                </li>
+              );
+            })}
+        </ul>
       </nav>
 
       <div className="border-t border-white/10 p-4">

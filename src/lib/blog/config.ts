@@ -1,7 +1,7 @@
 /**
  * Blog + admin settings read from the environment (never from code).
  * NEXT_PUBLIC_SUPABASE_* are baked in at build time, so on the VPS they must be in build.env as well as web.env.
- * Only the public (anon) key is used by the website. The service-role key is deliberately NOT used anywhere:
+ * Only the public (anon) key is used by the website. The service-role key is used only in lib/supabase/portal-user.ts (optional), nowhere else:
  * every admin write runs as the signed-in admin and is limited by Row Level Security.
  */
 /**

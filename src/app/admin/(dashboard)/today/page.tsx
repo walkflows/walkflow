@@ -81,20 +81,9 @@ export default async function TodayPage() {
   const admin = await requireAdmin();
   // Step 11F: the leads-by-stage strip was removed here; Pipeline shows it.
   const [result, automation, projectResult] = await Promise.all([getToday(admin), getAutomation(admin), listProjects(admin, "active")]);
-  const add = (
-    <>
-      <Link href="/admin/quick-add" className={adminBtn.dark}>
-        Add client from off-site
-      </Link>
-      <Link href="/admin/leads/new" className={adminBtn.primary}>
-        Add lead
-      </Link>
-    </>
-  );
-
   if (!result.data) {
     return (
-      <AdminPage title="Today" greet actions={add}>
+      <AdminPage title="Today" greet>
         <div className="grid gap-5">
           <Problem problem={result.problem} />
         </div>
@@ -107,7 +96,7 @@ export default async function TodayPage() {
   const rest = items.filter((i) => i.kind !== "lead_new" && i.kind !== "meeting");
 
   return (
-    <AdminPage title="Today" greet description={`${plainDay(today)}, Lagos time. Done hides a reminder; it does not change the lead or project.`} actions={add}>
+    <AdminPage title="Today" greet description={`${plainDay(today)}, Lagos time. Done hides a reminder; it does not change the lead or project.`}>
       {failed_arrivals > 0 && (
         <p role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
           {failed_arrivals} automatic {failed_arrivals === 1 ? "arrival" : "arrivals"} could not be saved in the last 7 days.{" "}

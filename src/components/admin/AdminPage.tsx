@@ -1,6 +1,7 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { AdminTabs } from "@/components/admin/AdminTabs";
 import { Greeting } from "@/components/admin/Greeting";
+import { SearchBox } from "@/components/admin/SearchBox";
 import { adminDisplayName } from "@/content/admin-nav";
 import { cx } from "@/lib/utils";
 
@@ -8,6 +9,9 @@ import { cx } from "@/lib/utils";
 export function AdminPage({ title, description, actions, narrow, greet, children }: { title: string; description?: ReactNode; actions?: ReactNode; narrow?: boolean; greet?: boolean; children: ReactNode }) {
   return (
     <div className="mx-auto w-full max-w-[90rem]">
+      <Suspense>
+        <SearchBox />
+      </Suspense>
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 px-5 pt-7 sm:px-8 lg:pt-9">
         <div className="min-w-0">
           {greet && (

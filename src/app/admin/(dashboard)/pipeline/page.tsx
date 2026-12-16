@@ -29,11 +29,6 @@ export default async function PipelinePage() {
     <AdminPage
       title="Pipeline"
       description="Each column is a stage. Drag a lead to where you are with them, or press the button on its card."
-      actions={
-        <Link href="/admin/leads/new" className={adminBtn.primary}>
-          Add lead
-        </Link>
-      }
     >
       <Board stages={stages} sources={sources} leads={leads} />
 

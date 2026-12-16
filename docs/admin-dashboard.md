@@ -5,7 +5,7 @@ Private dashboard at `admin.walkflow.tech/admin` (`localhost:3000/admin` on your
 ## How it works
 - **Login:** Supabase Auth email link ("magic link"). Sign-ups are off in Supabase. Only the address in `ADMIN_EMAIL` is sent a link; any other address gets the same on-screen answer and no email. Limits: 5 tries per visitor and 5 emails in total per 10 minutes.
 - **Two locks on every admin action:** the website checks the signed-in email against `ADMIN_EMAIL` on the server (pages, actions and the upload route each check again), and the database only accepts writes and draft reads from that same email (Row Level Security, `is_blog_admin()`; the email is stored in a one-row table that the website's keys cannot read, not in the repository).
-- **No service-role key on the server.** The website uses only the public (anon) key. Writes run as the signed-in admin.
+- The website reads and writes with the public (anon) key, as the signed-in admin. The one exception is optional: `SUPABASE_SERVICE_ROLE_KEY`, used only to create a client portal sign-in account (`src/lib/supabase/portal-user.ts`).
 - **Public blog:** `/blog` and `/blog/[slug]` are cached pages. Publish, edit, unpublish or delete in the dashboard refreshes them at once (no redeploy). Safety net: they also refresh every 5 minutes.
 - **Post HTML is cleaned twice** (on save and again before display) with an allow-list: headings, paragraphs, lists, bold/italic, quotes, links (http, https, mailto, same-site) and images hosted only in this project's `blog-images` bucket. Scripts, event handlers, iframes and other images are removed.
 - **Images:** uploaded through the website (admin only), checked by real file type (JPEG, PNG, WebP) and size (5 MB), shrunk in the browser to 1600 px wide first.
@@ -32,7 +32,7 @@ Private dashboard at `admin.walkflow.tech/admin` (`localhost:3000/admin` on your
 | `ADMIN_EMAIL` | `production/web.env` only | The one allowed address. |
 | `NEXT_PUBLIC_SITE_URL` | `production/web.env` | `https://walkflow.tech`. |
 | `ADMIN_SITE_URL` | `production/web.env` only | `https://admin.walkflow.tech`. Used for the sign-in link and redirects. Leave empty on your PC. |
-| `SUPABASE_SERVICE_ROLE_KEY` | nowhere on the server | Not used. |
+| `SUPABASE_SERVICE_ROLE_KEY` | VPS `web.env` only (optional) | Creates portal sign-in accounts. |
 
 `build.sh` was changed to pass the two `NEXT_PUBLIC_SUPABASE_*` values from `build.env` into the build. The copy of `build.sh` on the VPS (`/opt/walkflow-web/build.sh`) must be replaced with the new `deploy/vps/build.sh` before the next release.
 

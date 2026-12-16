@@ -1,5 +1,5 @@
 import type { AdminContext } from "@/lib/admin/auth";
-import type { PortalAccessRow, PortalItems, PortalPreview, BrevoSeen, CareView, LeadSubscription, MergePreview, ProjectPhases, SubscriberView } from "@/lib/crm/types";
+import type { SearchResults, PortalAccessRow, PortalItems, PortalPreview, BrevoSeen, CareView, LeadSubscription, MergePreview, ProjectPhases, SubscriberView } from "@/lib/crm/types";
 import type { ClientDetail, ClientMoney, DocumentDetail, MoneyView, ProjectMoney, ClientRow, ClientWork, LeadCounts, LeadDetail, LeadRow, Lists, Meeting, ProjectDetail, ProjectRow, TodayView, LeadReferral, ReferralView, Report, AutomationView, LeadEmails } from "./types";
 
 /**
@@ -83,3 +83,6 @@ export const getPortalItems = (admin: AdminContext, projectId: string) => read<P
 export const getPortalAccess = (admin: AdminContext, clientId: string) => read<PortalAccessRow[]>(admin, "crm_portal_access_list", { p_client: clientId });
 
 export const getPortalPreview = (admin: AdminContext, clientId: string) => read<PortalPreview | null>(admin, "crm_portal_preview", { p_client: clientId });
+
+/** Step H (needs 0037): the one search box. */
+export const search = (admin: AdminContext, q: string) => read<SearchResults>(admin, "crm_search", { p_q: q });
