@@ -186,7 +186,7 @@ export function WebDesignShowcase({
                 width={openShot.width}
                 height={openShot.height}
                 sizes="92vw"
-                className="max-h-[85vh] w-auto max-w-full rounded-2xl object-contain"
+                className={openShot.height > openShot.width * 2.5 ? "h-auto w-full max-w-3xl rounded-2xl" : "max-h-[85vh] w-auto max-w-full rounded-2xl object-contain"}
                 priority
               />
               {openShot.caption && <p className="max-w-xl text-center text-sm text-white/60">{openShot.caption}</p>}

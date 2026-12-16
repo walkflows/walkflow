@@ -321,6 +321,49 @@ export const webDesignProjects: WebDesignProject[] = [
       { src: "/images/web-design/projects/youghall-beach-co/mobile-shop.webp", alt: "Youghall Beach Co. shop page on mobile", caption: "Shopping the collection on mobile.", width: 390, height: 844 },
     ],
   },
+  {
+    slug: "sims-solutions",
+    title: "SIMS SOLUTIONS",
+    category: "Roofing & Exteriors",
+    liveUrl: "https://sims-solutions.vercel.app",
+    cardDescription: "A roofing website redesign that helps worried homeowners trust the company quickly and book an inspection.",
+    mockup: { src: "/images/web-design/projects/sims-solutions/mockup.webp", alt: "Sims Solutions homepage before and after the redesign", width: 1600, height: 1200 },
+    opening: "A roofing website redesign that helps worried homeowners trust the company quickly and book an inspection.",
+    overview:
+      "SIMS SOLUTIONS is a roofing and exterior contractor in Northwest Indiana. The redesign puts their strong Google rating, real customer reviews and emergency help where visitors see them first, and gives every visitor a clear way to request a quote or book an inspection.",
+    designFocus: "Trust signals · Emergency help · Quote-to-booking path",
+    whatThisMeans: [
+      { title: "Trust the company quickly", body: "The rating and customer reviews appear early, so visitors don't have to search for proof." },
+      { title: "Get help fast in an emergency", body: "Storm damage and leak help is easy to find, with a direct way to reach the team." },
+      { title: "Know the next step", body: "Every page leads to a quote request or an inspection booking." },
+    ],
+    forBusiness: "A website structured this way can help visitors feel confident enough to call, book or request a quote.",
+    heroScreenshot: { src: "/images/web-design/projects/sims-solutions/mockup.webp", alt: "Sims Solutions homepage before and after the redesign", width: 1600, height: 1200 },
+    showcaseLarge: {
+      src: "/images/web-design/projects/sims-solutions/home-hero.webp",
+      alt: "Redesigned Sims Solutions homepage hero with quote and call buttons",
+      caption: "Quote and call buttons sit beside the Google rating.",
+      width: 1440,
+      height: 684,
+    },
+    showcasePair: [
+      {
+        src: "/images/web-design/projects/sims-solutions/about-and-reviews.webp",
+        alt: "Homepage sections covering the company, services, process and Google reviews",
+        caption: "Services, process and reviews in one clear flow.",
+        width: 1440,
+        height: 4374,
+      },
+      {
+        src: "/images/web-design/projects/sims-solutions/faq-and-footer.webp",
+        alt: "Homepage questions, emergency help panel and contact details",
+        caption: "Common questions, then emergency help and contact details.",
+        width: 1440,
+        height: 2105,
+      },
+    ],
+    showcaseMobile: [],
+  },
 ];
 
 export const webDesignGallery = {

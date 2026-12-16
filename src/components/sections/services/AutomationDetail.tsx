@@ -4,7 +4,7 @@ import type { ProjectItem, ServicePageContent } from "@/content/services";
 import { Button } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
 import { Reveal } from "@/components/ui/Reveal";
-import { IconArrowRight, IconChevronLeft } from "@/components/ui/icons";
+import { IconArrowRight, IconArrowUpRight, IconChevronLeft } from "@/components/ui/icons";
 
 /**
  * Detail page for a Business Automation & CRM showcase project. Fixed content order:
@@ -47,7 +47,30 @@ export function AutomationDetail({
           </div>
           <h1 className="mt-4 text-balance text-[clamp(2rem,5vw,3.5rem)] leading-[1.1] text-white">{project.title}</h1>
           {project.intro && <p className="mt-4 max-w-2xl text-lg leading-relaxed text-white/75">{project.intro}</p>}
+          {automation.links && (
+            <div className="mt-7 flex flex-wrap items-center gap-4">
+              {automation.links.map((link) => (
+                <Button key={link.href} href={link.href} target="_blank" rel="noopener noreferrer">
+                  {link.label}
+                  <IconArrowUpRight />
+                  <span className="sr-only">(opens in a new tab)</span>
+                </Button>
+              ))}
+              <Button href={`/contact?service=${service.slug}`} variant="secondary-on-dark">
+                Book a Consultation
+              </Button>
+            </div>
+          )}
+          {automation.linkNote && <p className="mt-3 text-sm text-white/55">{automation.linkNote}</p>}
         </Reveal>
+
+        {automation.showCover && project.image && (
+          <Reveal eager delay={0.06}>
+            <div className="relative mt-10 aspect-[16/9] w-full overflow-hidden rounded-[2rem] border border-white/10 bg-navy">
+              <Image src={project.image.src} alt={project.image.alt} fill sizes="(min-width: 1024px) 864px, 92vw" priority className="object-cover" />
+            </div>
+          </Reveal>
+        )}
 
         {gallery.length > 0 && (
           <Reveal eager delay={0.08}>
@@ -67,7 +90,7 @@ export function AutomationDetail({
                         width={img.width}
                         height={img.height}
                         sizes="(min-width: 1280px) 540px, (min-width: 640px) 46vw, 92vw"
-                        priority={i < 2}
+                        priority={!automation.showCover && i < 2}
                         className="h-auto w-full"
                       />
                       <span className="sr-only"> (opens the full-size image in a new tab)</span>
@@ -102,6 +125,7 @@ export function AutomationDetail({
                 </li>
               ))}
             </ol>
+            {automation.footnote && <p className="mt-6 text-sm text-white/55">{automation.footnote}</p>}
           </Reveal>
         </div>
 
