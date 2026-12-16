@@ -28,6 +28,7 @@ const staticRoutes = [
   "/services/email-marketing",
   "/services/web-design",
   "/services/mobile-app-development",
+  "/services/more-services",
 ];
 
 /**
