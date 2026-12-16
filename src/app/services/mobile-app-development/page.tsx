@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { servicePages } from "@/content/services";
 import { ServiceJsonLd } from "@/components/seo/ServiceJsonLd";
+import { ServiceAddOns } from "@/components/sections/services/ServiceAddOns";
 import { ServiceHero } from "@/components/sections/services/ServiceHero";
 import { ServiceProjects } from "@/components/sections/services/ServiceProjects";
 import { ServiceWhatWeDo } from "@/components/sections/services/ServiceWhatWeDo";
@@ -32,6 +33,7 @@ export default function MobileAppDevelopmentPage() {
       <ServiceHero {...content.hero} />
       {/* Session 26: wide 16:9 tiles matching the showcase images' real proportions, headline shown under each title — see ServiceProjectCard.tsx. */}
       <ServiceProjects {...content.projects} serviceSlug={content.slug} tileAspect="16/9" showSummary={false} />
+      <ServiceAddOns slug="mobile-app-development" />
       <ServiceWhatWeDo {...content.whatWeDo} />
       <ServiceWhyWalkflow {...content.whyWalkflow} />
       <ServiceProcess {...content.process} />

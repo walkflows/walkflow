@@ -4,7 +4,6 @@ import { FinalCta } from "@/components/sections/home/FinalCta";
 import { Hero } from "@/components/sections/home/Hero";
 import { Industries } from "@/components/sections/home/Industries";
 import { LatestPosts } from "@/components/sections/home/LatestPosts";
-import { Offer } from "@/components/sections/home/Offer";
 import { PlatformsAndTools } from "@/components/sections/home/PlatformsAndTools";
 import { Process } from "@/components/sections/home/Process";
 import { Services } from "@/components/sections/home/Services";
@@ -45,7 +44,6 @@ export default function HomePage() {
       <Hero />
       <Industries />
       <Services />
-      <Offer />
       <WhyWalkflow />
       <Process />
       <PlatformsAndTools />

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { servicePages } from "@/content/services";
 import { ServiceJsonLd } from "@/components/seo/ServiceJsonLd";
+import { ServiceAddOns } from "@/components/sections/services/ServiceAddOns";
 import { ServiceHero } from "@/components/sections/services/ServiceHero";
 import { WebDesignProjectGallery } from "@/components/sections/services/WebDesignProjectGallery";
 import { ServiceWhatWeDo } from "@/components/sections/services/ServiceWhatWeDo";
@@ -31,6 +32,7 @@ export default function WebDesignPage() {
       <ServiceJsonLd slug="web-design" />
       <ServiceHero {...content.hero} />
       <WebDesignProjectGallery />
+      <ServiceAddOns slug="web-design" />
       <ServiceWhatWeDo {...content.whatWeDo} />
       <ServiceWhyWalkflow {...content.whyWalkflow} />
       <ServiceProcess {...content.process} />
