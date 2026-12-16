@@ -103,7 +103,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
                 {d.kind === "invoice" && <Field name="payment_kind" label="This invoice is for" defaultValue={d.content.payment_kind ?? "extra"} options={kindOptions} />}
                 <Field name="intro" label={d.kind === "contract" ? "Agreement text (optional)" : "Text above the lines (optional)"} rows={4} maxLength={8000} defaultValue={d.content.intro} wide />
                 {d.kind === "invoice" ? (
-                  <Field name="payment_note" label="How to pay (optional)" rows={3} maxLength={2000} defaultValue={d.content.payment_note} wide help="Shown on the invoice. Never type passwords or card numbers." />
+                  <Field name="payment_note" label="How to pay (optional: empty uses Settings > Payments & terms)" rows={3} maxLength={2000} defaultValue={d.content.payment_note} wide help="Shown on the invoice. Never type passwords or card numbers." />
                 ) : (
                   <Field name="terms" label="Terms (optional)" rows={8} maxLength={20000} defaultValue={d.content.terms} wide help="Your own wording. The CRM adds no legal text." />
                 )}

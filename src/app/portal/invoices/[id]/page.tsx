@@ -18,6 +18,8 @@ export default async function PortalInvoicePage({ params }: { params: Promise<{ 
   const result = await db.rpc("portal_invoice", { p_id: id });
   if (result.error || !result.data) notFound();
   const inv = result.data as PortalInvoice;
+  // Missing only until database file 0038 is run.
+  const extra = (await db.rpc("portal_document_text", { p_doc: id })).data as { standard_terms: string | null; how_to_pay: string | null } | null;
   const state = invoiceState(inv.status, inv.due_on, today());
   const cur = inv.currency;
   const askHref = `mailto:${site.contact.email}?subject=${encodeURIComponent(`Question about invoice ${inv.number}`)}`;
@@ -102,16 +104,34 @@ export default async function PortalInvoicePage({ params }: { params: Promise<{ 
           </section>
         )}
 
+        {extra?.standard_terms && (
+          <section className="mt-6">
+            <h2 className="text-sm text-ink">Standard terms</h2>
+            <p className="mt-1 whitespace-pre-line break-words text-sm text-muted">{extra.standard_terms}</p>
+          </section>
+        )}
+
         {Number(inv.balance) > 0 && (
-          <section className="mt-6 flex gap-3 rounded-xl border border-orange/40 bg-orange/10 p-4 text-sm text-ink print:hidden">
-            <Icon name="invoice" className="mt-0.5 h-5 w-5 flex-none text-orange-dark" />
-            <p>
-              <strong>How to pay.</strong> We send the payment details by email with each invoice. Please quote <strong>{inv.number}</strong> when you pay. Cannot find the email?{" "}
-              <a href={askHref} className="font-semibold text-orange-dark underline underline-offset-2">
-                Ask us and we will resend it
-              </a>
-              .
-            </p>
+          <section className="mt-6 flex gap-3 rounded-xl border border-orange/40 bg-orange/10 p-4 text-sm text-ink">
+            <Icon name="invoice" className="mt-0.5 h-5 w-5 flex-none text-orange-dark print:hidden" />
+            <div className="min-w-0">
+              <h2 className="text-sm text-ink">How to pay</h2>
+              {extra?.how_to_pay ? (
+                <>
+                  <p className="mt-1 whitespace-pre-line break-words">{extra.how_to_pay}</p>
+                  <p className="mt-2">
+                    Please quote <strong>{inv.number}</strong> when you pay.
+                  </p>
+                </>
+              ) : (
+                <p className="mt-1">
+                  <a href={askHref} className="font-semibold text-orange-dark underline underline-offset-2">
+                    Ask us for the payment details
+                  </a>{" "}
+                  and quote <strong>{inv.number}</strong>.
+                </p>
+              )}
+            </div>
           </section>
         )}
       </article>

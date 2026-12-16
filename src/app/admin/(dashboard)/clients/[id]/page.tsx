@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { addFileLink, archiveClient, convertClient, deleteClient, removeFileLink, saveContact, updateClient } from "@/app/admin/(dashboard)/crm-actions";
+import { addFileLink, archiveClient, convertClient, deleteClient, removeFileLink, saveClientPays, saveContact, updateClient } from "@/app/admin/(dashboard)/crm-actions";
 import { AdminPage } from "@/components/admin/AdminPage";
 import { ActionButton, ActionForm, Checkbox, Field } from "@/components/admin/crm/ActionForm";
 import { AddCarePlan, CarePlanList } from "@/components/admin/crm/care";
@@ -10,7 +10,7 @@ import { Badge, Card, MeetingList, Notes, Problem, Timeline } from "@/components
 import { adminBtn } from "@/components/admin/styles";
 import { requireAdmin } from "@/lib/admin/auth";
 import { isUuid } from "@/lib/blog/validate";
-import { getCare, getClient, getClientWork, getLists, getPortalAccess } from "@/lib/crm/data";
+import { getCare, getClient, getClientPays, getClientWork, getLists, getPortalAccess } from "@/lib/crm/data";
 import { day, money, plainDay } from "@/lib/crm/format";
 import type { Contact } from "@/lib/crm/types";
 
@@ -35,7 +35,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
   if (!isUuid(id)) notFound();
   // Projects and meetings are read separately, so the profile still opens before the step 4 database file is run.
   // Care plans too (step G), so the profile still opens before 0028 is run.
-  const [lists, result, work, care, portal] = await Promise.all([getLists(admin), getClient(admin, id), getClientWork(admin, id), getCare(admin, { clientId: id }), getPortalAccess(admin, id)]);
+  const [pays, lists, result, work, care, portal] = await Promise.all([getClientPays(admin, id), getLists(admin), getClient(admin, id), getClientWork(admin, id), getCare(admin, { clientId: id }), getPortalAccess(admin, id)]);
   const problem = lists.problem ?? result.problem;
   if (problem || !lists.data) {
     return (
@@ -199,6 +199,17 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
               <Field name="currency" label="Currency" defaultValue={client.currency} options={[{ value: "", label: "Not set" }, ...currencies.map((c) => ({ value: c, label: c }))]} />
               <Field name="website" label="Website" type="url" defaultValue={client.website} maxLength={500} />
             </ActionForm>
+            {pays.data && (
+              <ActionForm key={pays.data.chosen} action={saveClientPays.bind(null, client.id)} submitLabel="Save payment method" tone="outline" className="mt-5 grid gap-3 border-t border-border pt-4">
+                <Field
+                  name="pays_via"
+                  label="How they pay"
+                  defaultValue={pays.data.chosen}
+                  options={[{ value: "", label: `Automatic (now: ${pays.data.effective === "upwork" ? "Upwork" : "Direct"})` }, { value: "direct", label: "Direct" }, { value: "upwork", label: "Upwork" }]}
+                  help="Upwork clients are told on their invoices to pay through Upwork."
+                />
+              </ActionForm>
+            )}
             <div className="mt-5 flex flex-wrap gap-3 border-t border-border pt-4">
               <ActionButton action={archiveClient.bind(null, client.id, !client.archived_at)} label={client.archived_at ? "Restore client" : "Archive client"} confirm={client.archived_at ? undefined : "Hide this client? You can restore it."} />
               <ActionButton

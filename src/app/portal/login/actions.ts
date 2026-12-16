@@ -32,7 +32,7 @@ async function tooMany(bucket: string, key: string, max: number): Promise<boolea
  * Limits: 5 tries per visitor and 30 emails in total per 10 minutes, so the form cannot be used to flood an inbox.
  */
 export async function requestPortalLink(_prev: PortalLoginState, formData: FormData): Promise<PortalLoginState> {
-  const same: PortalLoginState = { status: "sent", message: "If that address has portal access, a sign-in link is on its way. It works once and expires soon. Check your inbox and spam folder, and open the link in this same browser." };
+  const same: PortalLoginState = { status: "sent", message: "If that address has portal access, a sign-in link is on its way. It works once and expires soon. Check your inbox and spam folder." };
   const raw = formData.get("email");
   const email = typeof raw === "string" ? raw.trim().toLowerCase().slice(0, 254) : "";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { status: "error", message: "Enter a valid email address." };

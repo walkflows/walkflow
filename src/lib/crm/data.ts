@@ -16,6 +16,11 @@ async function read<T>({ db }: AdminContext, fn: string, args?: Record<string, u
   return { data: data as T, problem: null };
 }
 
+export type PaymentSettings = { how_to_pay: string; how_to_pay_upwork: string; standard_terms: string; last_backup_at: string };
+export const getPaymentSettings = (admin: AdminContext) => read<PaymentSettings>(admin, "crm_payment_settings");
+export const getClientPays = (admin: AdminContext, id: string) => read<{ chosen: string; effective: "direct" | "upwork" } | null>(admin, "crm_client_pays", { p_client: id });
+export const getDocumentText = (admin: AdminContext, id: string) => read<{ standard_terms: string | null; how_to_pay: string | null } | null>(admin, "crm_document_text", { p_doc: id });
+
 export const getLists = (admin: AdminContext) => read<Lists>(admin, "crm_lists");
 
 export const listLeads = (admin: AdminContext, filter: { show: string; source: string; stage: string; search: string }) =>

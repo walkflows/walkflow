@@ -7,7 +7,7 @@ import { supabaseConfigured } from "@/lib/blog/config";
 export const dynamic = "force-dynamic";
 
 const errors: Record<string, string> = {
-  link: "That sign-in link did not work. It may have expired, been used already, or been opened in a different browser. Request a new one below and open it in this browser.",
+  link: "That sign-in link did not work. It may have expired or been used already. Request a new one below and open it in this browser.",
   access: "This email does not have portal access right now. If you think it should, please contact Joshua.",
   config: "The portal is not connected yet. Please contact Joshua.",
 };

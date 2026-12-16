@@ -15,9 +15,13 @@ export async function GET(request: NextRequest) {
   const type = request.nextUrl.searchParams.get("type");
   if (!code && !(tokenHash && (type === "magiclink" || type === "email"))) return login("link");
 
+  // A token link works in any browser. It is only used up when the person presses "Sign in" on the next page,
+  // so an email scanner that opens links cannot spend it first.
+  if (!code) return NextResponse.redirect(portalRedirectUrl(`/portal/auth/confirm?${new URLSearchParams({ token_hash: tokenHash ?? "", type: type ?? "" })}`, request.url));
+
   const db = await createSessionClient();
   if (!db) return login("config");
-  const { data, error } = code ? await db.auth.exchangeCodeForSession(code) : await db.auth.verifyOtp({ token_hash: tokenHash ?? "", type: type === "email" ? "email" : "magiclink" });
+  const { data, error } = await db.auth.exchangeCodeForSession(code);
   if (error || !data.user) return login("link");
 
   const me = await db.rpc("portal_me");

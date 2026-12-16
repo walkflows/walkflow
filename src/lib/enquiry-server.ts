@@ -27,6 +27,7 @@ export const ENQUIRY_FIELDS = [
   "method",
   "whatsappNumber",
   "hpField",
+  "sourcePage",
 ] as const;
 
 type Field = (typeof ENQUIRY_FIELDS)[number];
@@ -38,6 +39,7 @@ const INDUSTRIES = ["real-estate", "home-services", "clinics", "consulting-firm"
 const TIMINGS = ["asap", "within-1-month", "within-3-months", "just-exploring"];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_RE = /^\+[0-9\s().-]{6,23}$/;
+const SOURCE_PAGE_RE = /^\/[A-Za-z0-9/_\-.?=&%]{0,199}$/; // the same rule n8n applies
 const SUBMISSION_RE = /^[A-Za-z0-9_-]{16,64}$/;
 // Control characters (newlines/tabs allowed only in the message).
 const hasControl = (s: string, allowNewlines: boolean) =>
@@ -112,6 +114,8 @@ export function validateEnquiry(body: unknown): { ok: true; data: CleanEnquiry }
   } else if (b.whatsappNumber !== undefined && b.whatsappNumber !== "") {
     errors.whatsappNumber = "Only needed when WhatsApp is your contact method.";
   }
+  // Only used to label where the lead came from, so an unusable value is dropped rather than blocking the enquiry.
+  if (typeof b.sourcePage === "string" && SOURCE_PAGE_RE.test(b.sourcePage)) data.sourcePage = b.sourcePage;
   return Object.keys(errors).length ? { ok: false, errors } : { ok: true, data };
 }
 

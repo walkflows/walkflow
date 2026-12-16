@@ -5,7 +5,7 @@ import { PrintButton } from "@/components/admin/crm/PrintButton";
 import { site } from "@/content/site";
 import { requireAdmin } from "@/lib/admin/auth";
 import { isUuid } from "@/lib/blog/validate";
-import { getDocument } from "@/lib/crm/data";
+import { getDocument, getDocumentText } from "@/lib/crm/data";
 import { day, money, plainDay } from "@/lib/crm/format";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +18,8 @@ async function load(params: Props["params"]) {
   if (!isUuid(id)) notFound();
   const result = await getDocument(admin, id);
   if (!result.data) notFound();
-  return result.data;
+  const text = await getDocumentText(admin, id);
+  return { ...result.data, text: text.data };
 }
 
 /** The title is what the browser suggests as the PDF file name. */
@@ -31,7 +32,8 @@ const para = "mt-6 whitespace-pre-line break-words text-sm leading-6";
 
 /** A clean page of one document, for the browser's "Save as PDF". Only the signed-in owner can open it. */
 export default async function PrintDocumentPage({ params }: Props) {
-  const { document: d, client, contact, project, lines, payments } = await load(params);
+  const { document: d, client, contact, project, lines, payments, text } = await load(params);
+  const howToPay = text?.how_to_pay ?? d.content.payment_note;
   const paid = payments.filter((p) => p.paid_on).reduce((sum, p) => sum + Number(p.amount), 0);
   const flag = d.status === "draft" ? "DRAFT" : d.status === "void" ? "VOID" : null;
 
@@ -157,16 +159,22 @@ export default async function PrintDocumentPage({ params }: Props) {
           </dl>
         )}
 
-        {d.content.payment_note && (
+        {howToPay && (
           <section className="mt-6">
             <h2 className="text-sm">How to pay</h2>
-            <p className="mt-1 whitespace-pre-line break-words text-sm leading-6">{d.content.payment_note}</p>
+            <p className="mt-1 whitespace-pre-line break-words text-sm leading-6">{howToPay}</p>
           </section>
         )}
         {d.content.terms && (
           <section className="mt-6">
             <h2 className="text-sm">Terms</h2>
             <p className="mt-1 whitespace-pre-line break-words text-sm leading-6">{d.content.terms}</p>
+          </section>
+        )}
+        {text?.standard_terms && (
+          <section className="mt-6">
+            <h2 className="text-sm">Standard terms</h2>
+            <p className="mt-1 whitespace-pre-line break-words text-sm leading-6">{text.standard_terms}</p>
           </section>
         )}
         {d.kind === "contract" && (
