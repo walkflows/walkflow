@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { servicePages } from "@/content/services";
 import { ServiceJsonLd } from "@/components/seo/ServiceJsonLd";
+import { ServiceAddOns } from "@/components/sections/services/ServiceAddOns";
 import { ServiceHero } from "@/components/sections/services/ServiceHero";
 import { ServiceProjects } from "@/components/sections/services/ServiceProjects";
 import { ServiceWhatWeDo } from "@/components/sections/services/ServiceWhatWeDo";
@@ -33,6 +34,7 @@ export default function EmailMarketingPage() {
       <ServiceHero {...content.hero} />
       {/* Session 24: near-square tiles, name-only cards — see ServiceProjectCard.tsx. */}
       <ServiceProjects {...content.projects} serviceSlug={content.slug} tileAspect="square" showSummary={false} />
+      <ServiceAddOns slug="email-marketing" />
       <ServiceWhatWeDo {...content.whatWeDo} />
       <ServiceWhyWalkflow {...content.whyWalkflow} />
       <ServiceProcess {...content.process} />

@@ -63,6 +63,10 @@ const nextConfig: NextConfig = {
   // Self-hosted Docker build (deploy/vps/build.sh sets BUILD_STANDALONE=1). Unset on Vercel, so
   // the Vercel build is unchanged.
   ...(process.env.BUILD_STANDALONE === "1" ? { output: "standalone" as const } : {}),
+  // There is no combined services page, so the removed "More Services" address goes to the homepage's Services section.
+  async redirects() {
+    return [{ source: "/services/more-services", destination: "/#solutions", permanent: true }];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
