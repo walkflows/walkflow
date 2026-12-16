@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { FreeCheckResponse } from "@/app/api/free-check/route";
 import { freeCheck as copy } from "@/content/free-check";
+import { campaignPage } from "@/lib/campaign";
 import type { FreeCheckSource } from "@/lib/free-check-server";
 
 export const FREE_CHECK_CLOSED_KEY = "wf-free-check-closed-v1";
@@ -44,6 +45,7 @@ export function FreeCheckForm({ source, focusOnShow = false }: { source: FreeChe
           marketing: form.get("marketing") === "on",
           hpField: form.get("hpField"),
           source,
+          sourcePage: campaignPage(),
         }),
       });
       const data = (await res.json()) as FreeCheckResponse;

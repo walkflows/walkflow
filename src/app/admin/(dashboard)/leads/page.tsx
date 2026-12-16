@@ -114,7 +114,13 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
                         {[l.next_action, day(l.follow_up_at)].filter(Boolean).join(", ")}
                       </p>
                     )}
-                    <p className="break-words text-xs text-muted">{[sources.find((s) => s.key === l.source_key)?.name ?? l.source_key, `received ${day(l.received_at)}`, l.service, money(l.value_amount, l.currency)].filter(Boolean).join(", ")}</p>
+                    <p className="break-words text-xs text-muted">
+                      <span className="mr-1.5 inline-block rounded-full bg-orange/15 px-2 py-0.5 font-semibold text-ink">
+                        {sources.find((s) => s.key === l.source_key)?.name ?? l.source_key}
+                        {l.campaign ? `: ${l.campaign}` : ""}
+                      </span>
+                      {[`received ${day(l.received_at)}`, l.service, money(l.value_amount, l.currency)].filter(Boolean).join(", ")}
+                    </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 md:justify-end">
                     {l.needs_review && <Badge>To check</Badge>}

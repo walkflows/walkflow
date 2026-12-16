@@ -101,7 +101,7 @@ export function Board({ stages, sources, leads }: { stages: Stage[]; sources: So
                       <Link href={`/admin/leads/${l.id}`} draggable={false} className="break-words text-sm font-semibold text-ink underline-offset-2 hover:underline">
                         {l.client_name}
                       </Link>
-                      <p className="mt-0.5 break-words text-xs text-muted">{[l.service, sources.find((s) => s.key === l.source_key)?.name, money(l.value_amount, l.currency)].filter(Boolean).join(" · ")}</p>
+                      <p className="mt-0.5 break-words text-xs text-muted">{[l.service, [sources.find((s) => s.key === l.source_key)?.name, l.campaign].filter(Boolean).join(": "), money(l.value_amount, l.currency)].filter(Boolean).join(" · ")}</p>
                       {(l.next_action || l.follow_up_at) && <p className="mt-1 break-words text-xs text-ink">Next: {[l.next_action, day(l.follow_up_at)].filter(Boolean).join(" · ")}</p>}
                       {next && (
                         <button type="button" onClick={() => move(l.id, next.key)} disabled={pending} aria-label={`Move ${l.client_name} to ${next.name}`} className={cx(adminBtn.outline, "mt-2 w-full text-xs")}>

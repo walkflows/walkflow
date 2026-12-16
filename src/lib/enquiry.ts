@@ -30,6 +30,8 @@ export type EnquiryPayload = {
    * selected, so an "email" submission never carries a stray number.
    */
   whatsappNumber?: string;
+  /** Page the form was sent from, with any advert or email campaign tags (lib/campaign.ts). */
+  sourcePage?: string;
 };
 
 export type EnquiryFieldErrors = Partial<Record<keyof EnquiryPayload, string>>;

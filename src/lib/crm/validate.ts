@@ -367,3 +367,12 @@ export const checkMerge = (input: Record<string, unknown>): Checked =>
     name: { label: "Name for the moved phase", max: 200 },
     confirm: { label: "Confirmation", max: 4, required: true, options: ["true"] },
   });
+
+export const checkPaymentSettings = (input: Record<string, unknown>) =>
+  check(input, {
+    how_to_pay: { label: "How to pay", max: 2000, multiline: true },
+    how_to_pay_upwork: { label: "How to pay on Upwork", max: 2000, multiline: true },
+    standard_terms: { label: "Standard terms", max: 4000, multiline: true },
+  });
+
+export const checkClientPays = (input: Record<string, unknown>) => check(input, { pays_via: { label: "How they pay", max: 10, options: ["direct", "upwork"] } });

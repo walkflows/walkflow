@@ -1,0 +1,8 @@
+[Unit]
+Description=WALKFLOW nightly database backup
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/walkflow-web/backup.sh

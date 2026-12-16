@@ -49,7 +49,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
   return (
     <AdminPage
       title={client.name}
-      description={`${source} · received ${dayAndTime(lead.received_at)}`}
+      description={`Source: ${source}${lead.campaign ? ` · Campaign: ${lead.campaign}` : ""} · received ${dayAndTime(lead.received_at)}`}
       actions={
         <>
           <Badge tone={stage?.outcome}>{stage?.name ?? lead.stage_key}</Badge>

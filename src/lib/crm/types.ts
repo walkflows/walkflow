@@ -4,6 +4,8 @@ export type Stage = { key: string; name: string; outcome: "open" | "won" | "lost
 export type Lists = { sources: Source[]; stages: Stage[]; currencies: string[] };
 
 export type LeadRow = {
+  /** Advert or email campaign the lead came from, when known. */
+  campaign?: string | null;
   id: string;
   client_id: string;
   client_name: string;

@@ -21,6 +21,19 @@ function dueText(due: string, on: string | null): string {
 const DONE = new Set(["delivered", "approved"]);
 const NOW = new Set(["proposal", "review", "building"]);
 
+/** The payment plan wording of one offer, followed by the standard terms that were sent with it. */
+async function offerTerms(db: Awaited<ReturnType<typeof requirePortal>>["db"], phases: PortalProject["phases"]) {
+  const found = await Promise.all(
+    phases.map(async (ph) => {
+      const offer = ph.proposal as ({ id: string; terms?: string | null } | null);
+      if (!offer) return null;
+      const extra = (await db.rpc("portal_document_text", { p_doc: offer.id })).data as { standard_terms: string | null } | null;
+      return [offer.id, [offer.terms, extra?.standard_terms].filter(Boolean).join("\n\n")] as const;
+    }),
+  );
+  return new Map(found.filter((entry) => entry !== null));
+}
+
 export default async function PortalProjectPage({ params }: { params: Promise<{ id: string }> }) {
   const { me, db } = await requirePortal();
   const { id } = await params;
@@ -29,6 +42,7 @@ export default async function PortalProjectPage({ params }: { params: Promise<{ 
   const result = await db.rpc("portal_project", { p_project: id });
   if (result.error || !result.data) notFound();
   const { project, phases, steps } = result.data as PortalProject;
+  const terms = await offerTerms(db, phases);
   const progress = stepProgress(steps);
   const todo = steps.filter((s) => !s.done);
   const finished = steps.filter((s) => s.done);
@@ -148,6 +162,12 @@ export default async function PortalProjectPage({ params }: { params: Promise<{ 
                           </li>
                         ))}
                       </ul>
+                      {terms.get(ph.proposal.id) && (
+                        <>
+                          <h4 className="mt-4 text-sm font-semibold text-ink">Terms</h4>
+                          <p className="mt-1 whitespace-pre-line break-words text-sm text-muted">{terms.get(ph.proposal.id)}</p>
+                        </>
+                      )}
                     </details>
                   )}
                   {ph.approval ? (
@@ -162,6 +182,7 @@ export default async function PortalProjectPage({ params }: { params: Promise<{ 
                       projectId={project.id}
                       phaseId={ph.id}
                       documentId={ph.proposal.id}
+                      terms={terms.get(ph.proposal.id) ?? ""}
                       phaseName={/^Phase \d+$/.test(ph.name) ? `Order ${ph.number}` : `Order ${ph.number}: ${ph.name}`}
                       projectName={project.name}
                       priceText={ph.price_amount != null && ph.currency ? money(ph.price_amount, ph.currency) : null}

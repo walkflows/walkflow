@@ -18,6 +18,7 @@ export function ApprovePhase({
   priceText,
   depositText,
   questionHref,
+  terms,
 }: {
   projectId: string;
   phaseId: string;
@@ -27,6 +28,7 @@ export function ApprovePhase({
   priceText: string | null;
   depositText: string | null;
   questionHref: string;
+  terms: string;
 }) {
   const [state, action, pending] = useActionState(approvePhase, initial);
   const [open, setOpen] = useState(false);
@@ -78,6 +80,14 @@ export function ApprovePhase({
             )}
             <p className="mt-1 text-sm text-muted">Accepting is your agreement to go ahead on the terms and payment plan in the offer. Nothing is charged by clicking this. Each invoice appears in your portal when it is due.</p>
           </div>
+          {terms && (
+            <div>
+              <p className="text-sm font-semibold text-ink">Terms you are agreeing to</p>
+              <div tabIndex={0} role="region" aria-label="Terms of this offer" className="mt-1.5 max-h-56 overflow-y-auto whitespace-pre-line rounded-lg border border-border bg-surface px-4 py-3 text-sm text-ink">
+                {terms}
+              </div>
+            </div>
+          )}
           <div>
             <label htmlFor={`approve-name-${phaseId}`} className="block text-sm font-semibold text-ink">
               Type your full name to accept

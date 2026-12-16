@@ -10,16 +10,16 @@ export function freeCheckHookUrl(enquiryUrl: string | undefined): string | null 
   return /^https:\/\//.test(enquiryUrl) || local ? enquiryUrl.replace(/\/enquiry$/, "/free-check") : null;
 }
 
-export async function recordFreeCheck(data: { name: string; email: string; website: string; marketing: boolean; source: string }): Promise<boolean> {
+export async function recordFreeCheck(data: { name: string; email: string; website: string; marketing: boolean; source: string; sourcePage?: string }): Promise<boolean> {
   const url = freeCheckHookUrl(process.env.N8N_ENQUIRY_WEBHOOK_URL);
   const secret = process.env.N8N_ENQUIRY_SECRET;
   if (!url || !secret) return false;
-  const { name, email, website, marketing, source } = data;
+  const { name, email, website, marketing, source, sourcePage } = data;
   try {
     const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-WalkFlow-Secret": secret },
-      body: JSON.stringify({ name, email, website, marketing, source }),
+      body: JSON.stringify({ name, email, website, marketing, source, sourcePage }),
       cache: "no-store",
       signal: AbortSignal.timeout(10_000),
     });

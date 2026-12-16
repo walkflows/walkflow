@@ -7,12 +7,14 @@
  */
 const SOURCES = { popup: "Website pop-up", "real-estate": "Real estate ad page" } as const;
 export type FreeCheckSource = keyof typeof SOURCES;
-export type FreeCheck = { name: string; email: string; website: string; marketing: boolean; source: FreeCheckSource };
+export type FreeCheck = { name: string; email: string; website: string; marketing: boolean; source: FreeCheckSource; sourcePage?: string };
 export type FreeCheckErrors = Partial<Record<"name" | "email" | "website", string>>;
 
-const FIELDS = ["name", "email", "website", "marketing", "hpField", "source"];
+const FIELDS = ["name", "email", "website", "marketing", "hpField", "source", "sourcePage"];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const hasControl = (s: string) => Array.from(s).some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127);
+
+const sourcePage = (value: unknown) => (typeof value === "string" && /^\/[A-Za-z0-9/_\-.?=&%]{0,199}$/.test(value) ? value : undefined);
 
 export function validateFreeCheck(body: unknown): { ok: true; data: FreeCheck } | { ok: false; errors: FreeCheckErrors } {
   if (typeof body !== "object" || body === null || Array.isArray(body)) return { ok: false, errors: {} };
@@ -38,7 +40,7 @@ export function validateFreeCheck(body: unknown): { ok: true; data: FreeCheck } 
 
   return Object.keys(errors).length
     ? { ok: false, errors }
-    : { ok: true, data: { name, email, website, marketing: b.marketing === true, source: source as FreeCheckSource } };
+    : { ok: true, data: { name, email, website, marketing: b.marketing === true, source: source as FreeCheckSource, ...(sourcePage(b.sourcePage) ? { sourcePage: sourcePage(b.sourcePage) } : {}) } };
 }
 
 function config() {

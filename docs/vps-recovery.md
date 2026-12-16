@@ -46,3 +46,12 @@ Config snapshot taken 12 October 2026 after the cutover: `/root/migration-backup
 ## 5. What has and has not been tested
 Tested: rollbacks (`rollback.sh`, `release.sh` automatic rollback on staging), Caddy and Compose configuration restore dry-runs (validate/parse only), rate-limit store failure and recovery, secret placement with exact-value check, n8n recovery backup integrity checks (checksums) and the n8n recovery restore performed by the automation owner earlier.
 Not tested: a full rebuild on a fresh server, a restore from a Hostinger backup, loss of the Redis volume under load.
+
+## Database backups
+
+A copy of the database is made every night at about 02:30 UTC in `/var/backups/walkflow` (30 days kept). Set up once with `deploy/vps/install-backup.sh`; check with `systemctl list-timers walkflow-backup.timer` and `journalctl -u walkflow-backup -n 20`.
+
+It holds the `public` schema (CRM, portal records, blog, demos). It does not hold uploaded blog images (Supabase Storage) or sign-in accounts. The copy is on the same server as the website, not at Supabase, so download one now and then as a second place.
+
+Restoring replaces data, so do it only into a new or empty Supabase project, or ask for help first:
+`docker run --rm -i --env-file <new-project.env> postgres:17-alpine pg_restore --no-owner -d postgres < walkflow-YYYYMMDD-HHMMSS.dump`

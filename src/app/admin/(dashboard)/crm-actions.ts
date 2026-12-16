@@ -11,6 +11,8 @@ import {
   checkCarePlan,
   checkAutomation,
   checkClient,
+  checkClientPays,
+  checkPaymentSettings,
   checkCost,
   checkCredit,
   checkDocument,
@@ -126,6 +128,14 @@ export async function shiftStage(key: string, by: -1 | 1): Promise<CrmResult> {
 
 export async function updateClient(id: string, form: FormData): Promise<CrmResult> {
   return save([id], checkClient(fields(form)), ({ db }, clean) => db.rpc("crm_client_update", { p_id: id, p: clean }));
+}
+
+export async function savePaymentSettings(form: FormData): Promise<CrmResult> {
+  return save([], checkPaymentSettings(fields(form)), ({ db }, clean) => db.rpc("crm_payment_settings_save", { p: clean }));
+}
+
+export async function saveClientPays(id: string, form: FormData): Promise<CrmResult> {
+  return save([id], checkClientPays(fields(form)), ({ db }, clean) => db.rpc("crm_client_pays_save", { p_client: id, p_via: clean.pays_via }));
 }
 
 /** Step 11D: a prospect (or past client) becomes a client, only when you press the button. */

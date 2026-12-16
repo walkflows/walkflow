@@ -23,7 +23,7 @@ export const privacySeo = {
 export const privacyIntro = {
   eyebrow: "Privacy",
   heading: "Privacy Policy",
-  lastUpdated: "5 December 2026",
+  lastUpdated: "16 December 2026",
   summary:
     "This policy explains what information WALKFLOW collects through this website and our enquiry process, how our own automation tools use it, including Google Gmail and Calendar, and the choices you have.",
 };
@@ -46,7 +46,7 @@ export const privacySections: PrivacySection[] = [
     id: "what-we-collect",
     heading: "Information we collect",
     blocks: [
-      "Enquiry form. When you send an enquiry, we receive what you enter: your name, email address, business name, role, website (if given), the service and industry you are interested in, your preferred start time, your message, how you prefer to be contacted, and a WhatsApp number if you choose WhatsApp. A random reference is created so a repeated submission is not saved twice.",
+      "Enquiry form. When you send an enquiry, we receive what you enter: your name, email address, business name, role, website (if given), the service and industry you are interested in, your preferred start time, your message, how you prefer to be contacted, and a WhatsApp number if you choose WhatsApp. A random reference is created so a repeated submission is not saved twice. We also note the page you sent it from and, if you reached us from an advert or one of our emails, the campaign name in that link.",
       "Discovery call bookings. If you book a call through our Google Calendar booking page, Google shares the booking details with WALKFLOW’s calendar: your name, email address, the appointment time and any notes you add.",
       "Emails you send us. When you email WALKFLOW, the message arrives in our Gmail inbox like any email.",
       "Ask WALKFLOW assistant. Questions you type are answered on our own website server using WALKFLOW’s published website content. They are not sent to any outside AI service and are not stored after your visit. The conversation exists only in your browser tab.",
@@ -89,6 +89,16 @@ export const privacySections: PrivacySection[] = [
     ],
   },
   {
+    id: "client-portal",
+    heading: "Client portal",
+    blocks: [
+      "If you become a client, we may give you access to our private client portal at portal.walkflow.tech. You sign in with a one-time link sent to your email address, and only the addresses we have invited can sign in.",
+      "The portal shows your own projects, offers, invoices, meetings, updates and shared file links. When you accept an offer we record your name, email address, the date and time, and what you agreed to. We also record when you last signed in and when you opened an invoice.",
+      "The portal uses one essential cookie to keep you signed in. It does not use analytics or advertising tracking.",
+      "Records of your projects, agreements and payments are kept in our private database, with a backup copy on our own server.",
+    ],
+  },
+  {
     id: "google-data",
     heading: "How our automations use Google data",
     blocks: [
@@ -121,7 +131,7 @@ export const privacySections: PrivacySection[] = [
           "Hostinger: hosts this website and WALKFLOW’s private automation server.",
           "Google Analytics: website statistics, only if you accept analytics, as described above.",
           "Google: Gmail and Google Calendar, as described above, and Google Sheets for older records.",
-          "Brevo: delivers free website check requests and, only if you confirm, our marketing emails.",
+          "Brevo: delivers free website check requests, portal offer, invoice and sign-in emails and, only if you confirm, our marketing emails.",
           "Supabase: private databases for enquiries, bookings, client records and automatic emails, for business research and for our demo tools.",
           "Telegram: private notifications to WALKFLOW about new activity or problems.",
           "Outscraper and Hunter: business contact research, as described above.",

@@ -56,7 +56,7 @@ export default async function PortalHomePage() {
                   href="/portal/invoices"
                   label="Invoices"
                   value={home.invoices_due > 0 ? `${home.invoices_due} waiting` : "All clear"}
-                  note={home.invoices_due > 0 ? "Details are in your email." : undefined}
+                  note={home.invoices_due > 0 ? "Open the invoice to see how to pay." : undefined}
                 />
               </div>
             </div>
