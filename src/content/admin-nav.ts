@@ -18,7 +18,7 @@ export const adminNav: AdminNavItem[] = [
   { id: "projects", label: "Projects", href: "/admin/projects", status: "live" },
   { id: "money", label: "Money", href: "/admin/money", status: "live", also: ["/admin/referrals", "/admin/reports"] },
   { id: "blog", label: "Blog", href: "/admin/blog", status: "live", also: ["/admin/comments"] },
-  { id: "settings", label: "Settings", href: "/admin/automation", status: "live", also: ["/admin/automation/settings", "/admin/automation/terms"] },
+  { id: "settings", label: "Settings", href: "/admin/automation", status: "live", also: ["/admin/automation/settings", "/admin/automation/terms", "/admin/automation/test-data"] },
 ];
 
 /** The tab bars shown at the top of the list pages of a merged menu item. */
@@ -27,5 +27,5 @@ export const adminTabs: Record<string, { label: string; href: string }[]> = {
   people: [{ label: "Leads", href: "/admin/leads" }, { label: "Pipeline", href: "/admin/pipeline" }, { label: "Clients", href: "/admin/clients" }, { label: "Email list", href: "/admin/subscribers" }],
   money: [{ label: "Overview", href: "/admin/money" }, { label: "Referrals", href: "/admin/referrals" }, { label: "Reports", href: "/admin/reports" }],
   blog: [{ label: "Posts", href: "/admin/blog" }, { label: "Comments", href: "/admin/comments" }],
-  settings: [{ label: "Alerts", href: "/admin/automation" }, { label: "Automation", href: "/admin/automation/settings" }, { label: "Payments & terms", href: "/admin/automation/terms" }],
+  settings: [{ label: "Alerts", href: "/admin/automation" }, { label: "Automation", href: "/admin/automation/settings" }, { label: "Payments & terms", href: "/admin/automation/terms" }, { label: "Test data", href: "/admin/automation/test-data" }],
 };

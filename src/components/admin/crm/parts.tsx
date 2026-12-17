@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { addActivity, addNote, completeMeeting, type CrmResult } from "@/app/admin/(dashboard)/crm-actions";
 import { ActionButton, ActionForm, Field } from "@/components/admin/crm/ActionForm";
+import { SelectList } from "@/components/admin/crm/remove";
 import { adminCard } from "@/components/admin/styles";
 import { day, dayAndTime } from "@/lib/crm/format";
 import type { Activity, Meeting, Note, Stage } from "@/lib/crm/types";
@@ -97,14 +98,22 @@ export function Notes({ clientId, leadId, notes, action }: { clientId: string; l
         <Field name="body" label="New note" rows={3} maxLength={8000} help="Only you see notes." required />
       </ActionForm>
       {notes.length > 0 && (
-        <ul className="mt-5 space-y-3">
-          {notes.map((n) => (
-            <li key={n.id} className="rounded-xl border-l-4 border-orange bg-surface p-3.5">
-              <p className="whitespace-pre-line break-words text-sm text-ink">{n.body}</p>
-              <p className="mt-1.5 text-xs text-muted">{dayAndTime(n.created_at)}</p>
-            </li>
-          ))}
-        </ul>
+        <div className="mt-5">
+          <SelectList
+            kind="note"
+            className="space-y-3"
+            items={notes.map((n) => ({
+              id: n.id,
+              name: n.body.slice(0, 60),
+              content: (
+                <div className="rounded-xl border-l-4 border-orange bg-surface p-3.5">
+                  <p className="whitespace-pre-line break-words text-sm text-ink">{n.body}</p>
+                  <p className="mt-1.5 text-xs text-muted">{dayAndTime(n.created_at)}</p>
+                </div>
+              ),
+            }))}
+          />
+        </div>
       )}
     </Card>
   );
@@ -124,16 +133,26 @@ export function Timeline({ clientId, leadId, activities, readOnly }: { clientId:
       </ActionForm>
       )}
       {activities.length > 0 && (
-        <ol className="mt-5 space-y-4 border-l-2 border-border pl-4">
-          {activities.map((a) => (
-            <li key={a.id}>
-              <p className="text-xs font-semibold text-muted">
-                {kindName[a.kind] ?? a.kind} · {a.kind === "stage_change" || a.kind === "system" ? dayAndTime(a.occurred_at) : day(a.occurred_at)}
-              </p>
-              <p className="mt-0.5 whitespace-pre-line break-words text-sm text-ink">{a.summary}</p>
-            </li>
-          ))}
-        </ol>
+        <div className="mt-5">
+          <SelectList
+            kind="update"
+            className="space-y-4 border-l-2 border-border pl-4"
+            items={activities.map((a) => ({
+              id: a.id,
+              name: a.summary.slice(0, 60),
+              // Lines the system writes (stages, money, meetings) are the history and stay.
+              actions: ["call", "chat", "email", "other"].includes(a.kind) ? ["delete"] : [],
+              content: (
+                <>
+                  <p className="text-xs font-semibold text-muted">
+                    {kindName[a.kind] ?? a.kind} · {a.kind === "stage_change" || a.kind === "system" ? dayAndTime(a.occurred_at) : day(a.occurred_at)}
+                  </p>
+                  <p className="mt-0.5 whitespace-pre-line break-words text-sm text-ink">{a.summary}</p>
+                </>
+              ),
+            }))}
+          />
+        </div>
       )}
     </Card>
   );
@@ -144,9 +163,14 @@ const meetingStatus = { scheduled: "Scheduled", rescheduled: "Moved", cancelled:
 export function MeetingList({ meetings, empty }: { meetings: Meeting[]; empty: string }) {
   if (meetings.length === 0) return <p className="text-sm text-muted">{empty}</p>;
   return (
-    <ul className="divide-y divide-border">
-      {meetings.map((m) => (
-        <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+    <SelectList
+      kind="meeting"
+      className="divide-y divide-border"
+      items={meetings.map((m) => ({
+        id: m.id,
+        name: `${m.starts_at ? dayAndTime(m.starts_at) : "Meeting with no time"}${m.client_name ? `, ${m.client_name}` : ""}`,
+        content: (
+          <div className="flex flex-wrap items-center justify-between gap-3 py-3">
           <div className="min-w-0">
             <p className="break-words text-sm font-semibold text-ink">
               {m.starts_at ? dayAndTime(m.starts_at) : "No time set"}
@@ -174,8 +198,9 @@ export function MeetingList({ meetings, empty }: { meetings: Meeting[]; empty: s
             </p>
           </div>
           {m.status !== "cancelled" && <ActionButton action={completeMeeting.bind(null, m.id, m.status !== "completed")} label={m.status === "completed" ? "Not held" : "Mark as held"} />}
-        </li>
-      ))}
-    </ul>
+          </div>
+        ),
+      }))}
+    />
   );
 }

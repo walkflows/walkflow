@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { addLine, deleteDocument, newDocumentVersion, removeLine, saveDocument, setDocumentStatus } from "@/app/admin/(dashboard)/crm-actions";
+import { addLine, newDocumentVersion, removeLine, saveDocument, setDocumentStatus } from "@/app/admin/(dashboard)/crm-actions";
 import { AdminPage } from "@/components/admin/AdminPage";
 import { ActionButton, ActionForm, Field } from "@/components/admin/crm/ActionForm";
 import { AddPayment, currencyOptions, kindName, kindOptions, PaymentList, statusName, statusTone } from "@/components/admin/crm/money";
+import { RemoveButton } from "@/components/admin/crm/remove";
 import { Badge, Card, Details, Problem } from "@/components/admin/crm/parts";
 import { adminBtn } from "@/components/admin/styles";
 import { requireAdmin } from "@/lib/admin/auth";
@@ -142,7 +143,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
             </p>
             <div className="flex flex-wrap gap-3">
               {draft && <ActionButton action={setDocumentStatus.bind(null, d.id, "sent")} label="Mark as sent" className={adminBtn.primary} confirm={`Record this ${name} as sent? It can no longer be edited.`} />}
-              {draft && <ActionButton action={deleteDocument.bind(null, d.id)} label="Delete draft" className={adminBtn.danger} confirm="Delete this draft for good?" />}
+              {draft && <RemoveButton kind="document" id={d.id} name={`${kindName[d.kind]} ${d.number}`} label="Delete draft" className={adminBtn.danger} href={back} />}
               {d.status === "sent" && d.kind === "proposal" && (
                 <>
                   <ActionButton action={setDocumentStatus.bind(null, d.id, "accepted")} label="Client accepted" className={adminBtn.primary} confirm="Record this proposal as accepted?" />
@@ -151,9 +152,8 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
               )}
               {d.status === "sent" && d.kind === "contract" && <ActionButton action={setDocumentStatus.bind(null, d.id, "signed")} label="Signed" className={adminBtn.primary} confirm="Record this contract as signed?" />}
               {!draft && <ActionButton action={newDocumentVersion.bind(null, d.id)} label="Make a new version" />}
-              {!draft && d.status !== "void" && d.status !== "paid" && (
-                <ActionButton action={setDocumentStatus.bind(null, d.id, "void")} label="Mark void" className={adminBtn.danger} confirm={d.kind === "invoice" ? "Void this invoice? Its unpaid amount is removed from money due." : `Void this ${name}?`} />
-              )}
+              {!draft && d.status !== "void" && <RemoveButton action="void" kind="document" id={d.id} name={`${kindName[d.kind]} ${d.number}`} label="Mark void" className={adminBtn.danger} />}
+              {!draft && <RemoveButton action="archive" kind="document" id={d.id} name={`${kindName[d.kind]} ${d.number}`} label="Archive" />}
             </div>
           </Card>
 

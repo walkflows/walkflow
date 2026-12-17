@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AdminPage } from "@/components/admin/AdminPage";
+import { SelectList } from "@/components/admin/crm/remove";
 import { Empty, Problem, Tabs } from "@/components/admin/crm/parts";
 import { adminBtn, adminCard } from "@/components/admin/styles";
 import { requireAdmin } from "@/lib/admin/auth";
@@ -36,11 +37,15 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
           {result.data.length === 0 ? (
             <Empty title={show === "active" ? "No projects in progress" : "Nothing here"} text="Open a lead and choose Create project when a client accepts." />
           ) : (
-            <ul className="grid gap-3 md:grid-cols-2">
-              {result.data.map((p) => {
+            <SelectList
+              kind="project"
+              className="grid gap-3 md:grid-cols-2"
+              items={result.data.map((p) => {
                 const late = show === "active" && p.next_on !== null && p.next_on < now;
-                return (
-                  <li key={p.id} className="min-w-0">
+                return {
+                  id: p.id,
+                  name: p.name,
+                  content: (
                     <Link href={`/admin/projects/${p.id}`} className={cx(adminCard, "block h-full p-4 transition-colors hover:border-orange")}>
                       <p className="break-words font-semibold text-ink">{p.name}</p>
                       <p className="break-words text-sm text-muted">{[p.client_name, p.status === "on_hold" ? "on hold" : null].filter(Boolean).join(" · ")}</p>
@@ -51,10 +56,10 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
                       {p.next_on && <p className={cx("text-sm", late ? "font-semibold text-red-700" : "text-ink")}>{late ? "Overdue: " : "Next deadline: "}{plainDay(p.next_on)}</p>}
                       <p className="mt-1 text-xs text-muted">{[`${p.steps_done} of ${p.steps_total} steps`, `${p.open_tasks} open ${p.open_tasks === 1 ? "task" : "tasks"}`, p.care_ends_on ? `care ends ${plainDay(p.care_ends_on)}` : null].filter(Boolean).join(" · ")}</p>
                     </Link>
-                  </li>
-                );
+                  ),
+                };
               })}
-            </ul>
+            />
           )}
         </>
       )}
