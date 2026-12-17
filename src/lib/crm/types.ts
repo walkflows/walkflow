@@ -119,7 +119,7 @@ export type TodayView = { today: string; items: DueItem[]; telegram_on: boolean;
 /** Step 6 (supabase/migrations/0016_crm_money.sql). Records only: nothing here moves money. */
 export type DocumentKind = "proposal" | "contract" | "invoice";
 export type DocumentStatus = "draft" | "sent" | "accepted" | "declined" | "signed" | "paid" | "void";
-export type DocumentRow = { id: string; project_id?: string | null; phase_id?: string | null; kind: DocumentKind; number: string; version: number; status: DocumentStatus; title: string; currency: string; total: number; client_id: string; client_name: string; due_on: string | null; created_at: string };
+export type DocumentRow = { id: string; archived_at?: string | null; project_id?: string | null; phase_id?: string | null; kind: DocumentKind; number: string; version: number; status: DocumentStatus; title: string; currency: string; total: number; client_id: string; client_name: string; due_on: string | null; created_at: string };
 export type Payment = {
   id: string;
   client_id: string;
@@ -135,6 +135,7 @@ export type Payment = {
   milestone_pos?: number | null;
   work_done_at?: string | null;
   created_at?: string;
+  archived_at?: string | null;
   amount: number;
   currency: string;
   method: "upwork" | "bank_transfer" | "payoneer" | "wise" | "other" | null;
@@ -261,7 +262,7 @@ export type LeadEmails = { paused: boolean; replied_at: string | null; emails_on
 
 /** Step 10 (supabase/migrations/0020_crm_brevo_sync.sql). Brevo -> CRM only. */
 export type SubscriberStatus = "subscribed" | "unsubscribed" | "blocked";
-export type SubscriberRow = { email: string; name: string | null; status: SubscriberStatus; joined: string | null; client_id: string | null; lead_id: string | null };
+export type SubscriberRow = { id: string; email: string; name: string | null; status: SubscriberStatus; joined: string | null; client_id: string | null; lead_id: string | null };
 export type SubscriberView = {
   seen: string | null;
   synced: string | null;

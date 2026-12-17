@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AdminPage } from "@/components/admin/AdminPage";
+import { SelectList } from "@/components/admin/crm/remove";
 import { Avatar, Badge, Empty, Problem, Tabs } from "@/components/admin/crm/parts";
 import { adminBtn, adminCard } from "@/components/admin/styles";
 import { requireAdmin } from "@/lib/admin/auth";
@@ -93,12 +94,17 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
           {!filtered && show === "active" ? add : null}
         </Empty>
       ) : (
-        <ul className={cx(adminCard, "divide-y divide-border overflow-hidden")}>
-          {leads.map((l) => {
+        <SelectList
+          kind="lead"
+          className={cx(adminCard, "divide-y divide-border overflow-hidden")}
+          rowClassName="items-center px-2"
+          items={leads.map((l) => {
             const stage = stages.find((s) => s.key === l.stage_key);
             const overdue = stage?.outcome === "open" && l.follow_up_at !== null && new Date(l.follow_up_at).toISOString() < now;
-            return (
-              <li key={l.id}>
+            return {
+              id: l.id,
+              name: l.client_name,
+              content: (
                 <Link href={`/admin/leads/${l.id}`} className="grid gap-x-5 gap-y-2 p-4 transition-colors hover:bg-orange/5 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto] md:items-center">
                   <div className="flex min-w-0 items-center gap-3">
                     <Avatar name={l.client_name} />
@@ -127,10 +133,10 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
                     <Badge tone={stage?.outcome}>{stage?.name ?? l.stage_key}</Badge>
                   </div>
                 </Link>
-              </li>
-            );
+              ),
+            };
           })}
-        </ul>
+        />
       )}
       {leads.length === 300 && <p className="mt-4 text-sm text-muted">Showing the newest 300. Use the filters to find older ones.</p>}
     </AdminPage>

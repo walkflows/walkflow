@@ -2,11 +2,12 @@ import Link from "next/link";
 import { AdminPage } from "@/components/admin/AdminPage";
 import { CarePlanList, CareSummary } from "@/components/admin/crm/care";
 import { DocumentList, NewDocumentLinks, PaymentList } from "@/components/admin/crm/money";
+import { SelectList } from "@/components/admin/crm/remove";
 import { Card, Empty, Problem, Tabs } from "@/components/admin/crm/parts";
 import { adminBtn, adminCard } from "@/components/admin/styles";
 import { requireAdmin } from "@/lib/admin/auth";
-import { getCare, getLists, getMoney, param } from "@/lib/crm/data";
-import { money } from "@/lib/crm/format";
+import { getArchived, getCare, getLists, getMoney, param } from "@/lib/crm/data";
+import { day, money } from "@/lib/crm/format";
 import { cx } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -16,13 +17,14 @@ const views = [
   { id: "paid", label: "Received" },
   { id: "documents", label: "Documents" },
   { id: "care", label: "Care plans" },
+  { id: "archived", label: "Archived" },
 ] as const;
 
 export default async function MoneyPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const admin = await requireAdmin();
   const asked = param((await searchParams).show);
   const show = views.find((v) => v.id === asked)?.id ?? "due";
-  const [lists, result, care] = await Promise.all([getLists(admin), getMoney(admin), getCare(admin)]);
+  const [lists, result, care, archive] = await Promise.all([getLists(admin), getMoney(admin), getCare(admin), show === "archived" ? getArchived(admin) : null]);
   const problem = result.problem ?? lists.problem ?? care.problem;
   const description = "A record of what clients owe you and what you have received. It does not collect money.";
 
@@ -68,7 +70,43 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
           count: v.id === "due" && overdue ? overdue : v.id === "care" && care.data.ending_soon ? care.data.ending_soon : undefined,
         }))}
       />
-      {show === "care" ? (
+      {show === "archived" ? (
+        archive?.data ? (
+          <div className="grid gap-5">
+            <Card title="Voided (not counted in totals)">
+              {archive.data.voided.length === 0 ? (
+                <p className="text-sm text-muted">Nothing has been voided.</p>
+              ) : (
+                <SelectList
+                  kind="voided"
+                  className="divide-y divide-border"
+                  rowClassName="items-center"
+                  items={archive.data.voided.map((v) => ({
+                    id: v.id,
+                    name: `${v.label}, ${v.client_name}`,
+                    actions: ["restore"],
+                    content: (
+                      <p className="break-words py-3 text-sm text-ink">
+                        <span className="font-semibold">{v.label}</span> · {v.client_name}
+                        {v.amount !== null && v.currency ? ` · ${money(v.amount, v.currency)}` : ""}
+                        <span className="block text-muted">Voided {day(v.created_at)}</span>
+                      </p>
+                    ),
+                  }))}
+                />
+              )}
+            </Card>
+            <Card title="Archived payments (still counted)">
+              <PaymentList payments={archive.data.payments} today={today} currencies={lists.data.currencies} links archived empty="No archived payments." />
+            </Card>
+            <Card title="Archived documents">
+              <DocumentList documents={archive.data.documents} showClient archived empty="No archived documents." />
+            </Card>
+          </div>
+        ) : (
+          <Problem problem={archive?.problem ?? "load"} />
+        )
+      ) : show === "care" ? (
         <Card>
           <CareSummary view={care.data} />
           <CarePlanList plans={care.data.plans} today={care.data.today} currencies={lists.data.currencies} showClient showProject empty="No care plans yet. Start one from a project’s Care card or a client’s page." />

@@ -8,11 +8,8 @@ import {
   addTask,
   archiveProject,
   convertClient,
-  deletePhase,
-  deleteProject,
   planPhase,
   removeCost,
-  removeFileLink,
   removeTask,
   savePhase,
   saveStep,
@@ -50,6 +47,7 @@ import {
   Timeline,
 } from "@/components/admin/crm/parts";
 import { adminBtn, adminCard } from "@/components/admin/styles";
+import { RemoveButton, SelectList } from "@/components/admin/crm/remove";
 import { requireAdmin } from "@/lib/admin/auth";
 import { isUuid } from "@/lib/blog/validate";
 import {
@@ -757,14 +755,7 @@ function PhaseCard(props: {
                     />
                   </>
                 )}
-                {newest && phase.number > 1 && (
-                  <ActionButton
-                    action={deletePhase.bind(null, phase.id)}
-                    label="Remove order"
-                    className={adminBtn.danger}
-                    confirm={`Remove ${phase.name}? Only possible while nothing is recorded in it.`}
-                  />
-                )}
+                {phase.number > 1 && <RemoveButton kind="order" id={phase.id} name={phase.name} label="Delete order" className={adminBtn.danger} />}
               </div>
             </div>
           </details>
@@ -1336,12 +1327,7 @@ export default async function ProjectPage({
                     : "Hide this project? You can restore it."
                 }
               />
-              <ActionButton
-                action={deleteProject.bind(null, project.id)}
-                label="Delete project"
-                confirm="Delete this project for good, with its checklist, tasks, notes, history and saved links? The client and lead stay. This cannot be undone."
-                className={adminBtn.danger}
-              />
+              <RemoveButton kind="project" id={project.id} name={project.name} label="Delete project" className={adminBtn.danger} href="/admin/projects" />
             </div>
           </Card>
 
@@ -1447,29 +1433,22 @@ export default async function ProjectPage({
 
           <Card title="Files">
             {files.length > 0 && (
-              <ul className="mb-4 divide-y divide-border">
-                {files.map((f) => (
-                  <li
-                    key={f.id}
-                    className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0"
-                  >
-                    <a
-                      href={f.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="min-w-0 break-words text-sm font-semibold text-ink underline underline-offset-2"
-                    >
-                      {f.label}
-                    </a>
-                    <ActionButton
-                      action={removeFileLink.bind(null, client.id, f.id)}
-                      label="Remove"
-                      ariaLabel={`Remove link ${f.label}`}
-                      confirm="Remove this link? The file stays in Drive."
-                    />
-                  </li>
-                ))}
-              </ul>
+              <div className="mb-4">
+                <SelectList
+                  kind="file"
+                  className="divide-y divide-border"
+                  rowClassName="items-center"
+                  items={files.map((f) => ({
+                    id: f.id,
+                    name: f.label,
+                    content: (
+                      <a href={f.url} target="_blank" rel="noopener noreferrer" className="block break-words py-2.5 text-sm font-semibold text-ink underline underline-offset-2">
+                        {f.label}
+                      </a>
+                    ),
+                  }))}
+                />
+              </div>
             )}
             <ActionForm
               action={addProjectFile.bind(null, project.id)}

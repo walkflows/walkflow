@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { addPayment, addPhasePayment, deletePayment, editPayment, markUnpaid, recordPaid } from "@/app/admin/(dashboard)/crm-actions";
+import { addPayment, addPhasePayment, editPayment, markUnpaid, recordPaid } from "@/app/admin/(dashboard)/crm-actions";
 import { ActionButton, ActionForm, Field } from "@/components/admin/crm/ActionForm";
 import { Badge } from "@/components/admin/crm/parts";
+import { SelectList } from "@/components/admin/crm/remove";
 import { adminBtn } from "@/components/admin/styles";
 import { money, plainDay } from "@/lib/crm/format";
 import type { DocumentKind, DocumentRow, DocumentStatus, Payment, Stage } from "@/lib/crm/types";
@@ -46,15 +47,23 @@ export function AddPayment({ to, currencies, currency }: { to: { clientId?: stri
 }
 
 /** Money due and money received. Amounts are typed in by you; nothing here collects money. */
-export function PaymentList({ payments, today, currencies, links, empty }: { payments: Payment[]; today: string; currencies: string[]; links?: boolean; empty: string }) {
+export function PaymentList({ payments: all, today, currencies, links, empty, archived }: { payments: Payment[]; today: string; currencies: string[]; links?: boolean; empty: string; archived?: boolean }) {
+  // Archived payments are listed only under Money, Archived. They still count in every total.
+  const payments = archived ? all : all.filter((p) => !p.archived_at);
   if (payments.length === 0) return <p className="text-sm text-muted">{empty}</p>;
   return (
-    <ul className="divide-y divide-border">
-      {payments.map((p) => {
+    <SelectList
+      kind="payment"
+      className="divide-y divide-border"
+      items={payments.map((p) => {
         const late = !p.paid_on && p.due_on !== null && p.due_on < today;
         const what = `${payKindName[p.kind]} of ${money(p.amount, p.currency)}${p.client_name ? ` from ${p.client_name}` : ""}`;
-        return (
-          <li key={p.id} className="py-3 first:pt-0 last:pb-0">
+        return {
+          id: p.id,
+          name: what,
+          actions: archived ? ["unarchive"] : p.paid_on ? ["archive", "void"] : p.kind === "care" ? [] : ["delete"],
+          content: (
+            <div className="py-3">
             <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
               <div className="min-w-0">
                 <p className="break-words text-sm font-semibold text-ink">
@@ -110,27 +119,32 @@ export function PaymentList({ payments, today, currencies, links, empty }: { pay
                     <ActionForm key={JSON.stringify(p)} action={editPayment.bind(null, p.id)} submitLabel="Save payment" tone="dark" className="grid gap-3 sm:grid-cols-2">
                       <PaymentFields payment={p} currencies={currencies} />
                     </ActionForm>
-                    <div className="mt-3">
-                      <ActionButton action={deletePayment.bind(null, p.id)} label="Delete payment" confirm="Delete this payment record?" className={adminBtn.danger} />
-                    </div>
                   </div>
                 </details>
                 )}
               </div>
             )}
-          </li>
-        );
+            </div>
+          ),
+        };
       })}
-    </ul>
+    />
   );
 }
 
-export function DocumentList({ documents, showClient, empty }: { documents: DocumentRow[]; showClient?: boolean; empty: string }) {
+export function DocumentList({ documents: all, showClient, empty, archived }: { documents: DocumentRow[]; showClient?: boolean; empty: string; archived?: boolean }) {
+  const documents = archived ? all : all.filter((d) => !d.archived_at);
   if (documents.length === 0) return <p className="text-sm text-muted">{empty}</p>;
   return (
-    <ul className="divide-y divide-border">
-      {documents.map((d) => (
-        <li key={d.id}>
+    <SelectList
+      kind="document"
+      className="divide-y divide-border"
+      rowClassName="items-center"
+      items={documents.map((d) => ({
+        id: d.id,
+        name: `${kindName[d.kind]} ${d.number}`,
+        actions: archived ? ["unarchive"] : d.status === "draft" ? ["delete"] : d.status === "void" ? ["archive"] : ["archive", "void"],
+        content: (
           <Link href={`/admin/money/documents/${d.id}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3 hover:bg-orange/5">
             <span className="min-w-0">
               <span className="block break-words text-sm font-semibold text-ink">
@@ -144,9 +158,9 @@ export function DocumentList({ documents, showClient, empty }: { documents: Docu
               <Badge tone={statusTone[d.status]}>{statusName[d.status]}</Badge>
             </span>
           </Link>
-        </li>
-      ))}
-    </ul>
+        ),
+      }))}
+    />
   );
 }
 

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AdminPage } from "@/components/admin/AdminPage";
+import { SelectList } from "@/components/admin/crm/remove";
 import { Avatar, Badge, Card, Empty, Problem, Tabs } from "@/components/admin/crm/parts";
 import { adminBtn, adminCard } from "@/components/admin/styles";
 import { requireAdmin } from "@/lib/admin/auth";
@@ -93,9 +94,16 @@ export default async function SubscribersPage({ searchParams }: { searchParams: 
       {rows.length === 0 ? (
         <Empty title={search || show !== "all" ? "Nothing matches" : "No subscribers yet"} text={search || show !== "all" ? "Try another view or clear the search." : "People appear here after they confirm from the email Brevo sends them."} />
       ) : (
-        <ul className={cx(adminCard, "divide-y divide-border overflow-hidden")}>
-          {rows.map((r) => (
-            <li key={r.email} className="flex flex-wrap items-center justify-between gap-3 p-4">
+        <SelectList
+          kind="subscriber"
+          className={cx(adminCard, "divide-y divide-border overflow-hidden")}
+          rowClassName="items-center px-2"
+          items={rows.map((r) => ({
+            id: r.id,
+            name: r.name || r.email,
+            actions: r.id ? ["delete"] : [],
+            content: (
+              <div className="flex flex-wrap items-center justify-between gap-3 p-2">
               <div className="flex min-w-0 items-center gap-3">
                 <Avatar name={r.name || r.email} />
                 <div className="min-w-0">
@@ -113,9 +121,10 @@ export default async function SubscribersPage({ searchParams }: { searchParams: 
                   <span className="text-xs text-muted">Not a lead</span>
                 )}
               </div>
-            </li>
-          ))}
-        </ul>
+              </div>
+            ),
+          }))}
+        />
       )}
       {rows.length === 500 && <p className="mt-4 text-sm text-muted">Showing the newest 500. Use the search, or download the spreadsheet for everyone.</p>}
     </AdminPage>

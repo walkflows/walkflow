@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { addFileLink, archiveClient, convertClient, deleteClient, removeFileLink, saveClientPays, saveContact, updateClient } from "@/app/admin/(dashboard)/crm-actions";
+import { addFileLink, archiveClient, convertClient, saveClientPays, saveContact, updateClient } from "@/app/admin/(dashboard)/crm-actions";
 import { AdminPage } from "@/components/admin/AdminPage";
+import { RemoveClientButton, SelectList } from "@/components/admin/crm/remove";
 import { ActionButton, ActionForm, Checkbox, Field } from "@/components/admin/crm/ActionForm";
 import { AddCarePlan, CarePlanList } from "@/components/admin/crm/care";
 import { AddMeeting } from "@/components/admin/crm/meetings";
@@ -172,16 +173,22 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
 
           <Card title="Files">
             {files.length > 0 && (
-              <ul className="mb-4 divide-y divide-border">
-                {files.map((f) => (
-                  <li key={f.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0">
-                    <a href={f.url} target="_blank" rel="noopener noreferrer" className="min-w-0 break-words text-sm font-semibold text-ink underline underline-offset-2">
-                      {f.label}
-                    </a>
-                    <ActionButton action={removeFileLink.bind(null, client.id, f.id)} label="Remove" ariaLabel={`Remove link ${f.label}`} confirm="Remove this link? The file stays in Drive." />
-                  </li>
-                ))}
-              </ul>
+              <div className="mb-4">
+                <SelectList
+                  kind="file"
+                  className="divide-y divide-border"
+                  rowClassName="items-center"
+                  items={files.map((f) => ({
+                    id: f.id,
+                    name: f.label,
+                    content: (
+                      <a href={f.url} target="_blank" rel="noopener noreferrer" className="block break-words py-2.5 text-sm font-semibold text-ink underline underline-offset-2">
+                        {f.label}
+                      </a>
+                    ),
+                  }))}
+                />
+              </div>
             )}
             <ActionForm action={addFileLink.bind(null, client.id)} submitLabel="Add link" tone="dark" resetOnSuccess className="grid gap-3 sm:grid-cols-2">
               <Field name="label" label="Name" maxLength={200} required />
@@ -212,12 +219,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
             )}
             <div className="mt-5 flex flex-wrap gap-3 border-t border-border pt-4">
               <ActionButton action={archiveClient.bind(null, client.id, !client.archived_at)} label={client.archived_at ? "Restore client" : "Archive client"} confirm={client.archived_at ? undefined : "Hide this client? You can restore it."} />
-              <ActionButton
-                action={deleteClient.bind(null, client.id)}
-                label="Delete client"
-                confirm={`Delete ${client.name} and everything attached for good: contacts, ${leads.length} ${leads.length === 1 ? "lead" : "leads"}, ${work.data?.projects.length ?? 0} ${work.data?.projects.length === 1 ? "project" : "projects"}, calls, notes and history? This cannot be undone.`}
-                className={adminBtn.danger}
-              />
+              <RemoveClientButton id={client.id} href="/admin/clients" />
             </div>
           </Card>
         </div>

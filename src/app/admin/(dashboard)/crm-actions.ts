@@ -110,14 +110,6 @@ export async function deleteLead(id: string): Promise<CrmResult> {
   return save([id], nothing, ({ db }) => db.rpc("crm_lead_delete", { p_id: id }), () => "/admin/leads");
 }
 
-export async function deleteProject(id: string): Promise<CrmResult> {
-  return save([id], nothing, ({ db }) => db.rpc("crm_project_delete", { p_id: id }), () => "/admin/projects");
-}
-
-export async function deleteClient(id: string): Promise<CrmResult> {
-  return save([id], nothing, ({ db }) => db.rpc("crm_client_delete", { p_id: id }), () => "/admin/clients");
-}
-
 export async function renameStage(key: string, form: FormData): Promise<CrmResult> {
   return save([], checkStageName(fields(form)), ({ db }, clean) => db.rpc("crm_stage_rename", { p_key: key, p_name: clean.name }));
 }
@@ -165,10 +157,6 @@ export async function addActivity(clientId: string, leadId: string | null, form:
 
 export async function addFileLink(clientId: string, form: FormData): Promise<CrmResult> {
   return save([clientId], checkFileLink(fields(form)), ({ db }, clean) => db.rpc("crm_file_add", { p_client: clientId, p_label: clean.label, p_url: clean.url, p_shared: form.get("shared") === "true" }));
-}
-
-export async function removeFileLink(clientId: string, fileId: string): Promise<CrmResult> {
-  return save([clientId, fileId], nothing, ({ db }) => db.rpc("crm_file_remove", { p_client: clientId, p_id: fileId }));
 }
 
 export async function addProject(from: { clientId: string | null; leadId: string | null }, form: FormData): Promise<CrmResult> {
@@ -277,10 +265,6 @@ export async function newDocumentVersion(id: string): Promise<CrmResult> {
   return save([id], nothing, ({ db }) => db.rpc("crm_document_new_version", { p_id: id }), (data) => `/admin/money/documents/${(data as { id: string }).id}`);
 }
 
-export async function deleteDocument(id: string): Promise<CrmResult> {
-  return save([id], nothing, ({ db }) => db.rpc("crm_document_delete", { p_id: id }), () => "/admin/money?show=documents");
-}
-
 export async function addPayment(to: { clientId?: string; projectId?: string; documentId?: string }, form: FormData): Promise<CrmResult> {
   return save([to.clientId ?? null, to.projectId ?? null, to.documentId ?? null], checkPayment(fields(form)), ({ db }, clean) =>
     db.rpc("crm_payment_save", { p_id: null, p: { ...clean, client_id: to.clientId ?? "", project_id: to.projectId ?? "", document_id: to.documentId ?? "" } }),
@@ -297,10 +281,6 @@ export async function recordPaid(id: string, form: FormData): Promise<CrmResult>
 
 export async function markUnpaid(id: string): Promise<CrmResult> {
   return save([id], nothing, ({ db }) => db.rpc("crm_payment_paid", { p_id: id, p: { paid_on: "" } }));
-}
-
-export async function deletePayment(id: string): Promise<CrmResult> {
-  return save([id], nothing, ({ db }) => db.rpc("crm_payment_delete", { p_id: id }));
 }
 
 export async function planPayments(projectId: string): Promise<CrmResult> {
@@ -366,10 +346,6 @@ export async function savePhase(phaseId: string, form: FormData): Promise<CrmRes
 
 export async function setPhase(phaseId: string, action: "delivered" | "cancelled" | "reopen"): Promise<CrmResult> {
   return save([phaseId], nothing, ({ db }) => db.rpc("crm_phase_set", { p_id: phaseId, p_action: action }));
-}
-
-export async function deletePhase(phaseId: string): Promise<CrmResult> {
-  return save([phaseId], nothing, ({ db }) => db.rpc("crm_phase_delete", { p_id: phaseId }));
 }
 
 export async function planPhase(phaseId: string): Promise<CrmResult> {

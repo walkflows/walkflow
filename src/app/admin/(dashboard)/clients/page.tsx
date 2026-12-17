@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AdminPage } from "@/components/admin/AdminPage";
+import { SelectList } from "@/components/admin/crm/remove";
 import { Badge, Empty, Problem, Tabs } from "@/components/admin/crm/parts";
 import { adminBtn, adminCard } from "@/components/admin/styles";
 import { requireAdmin } from "@/lib/admin/auth";
@@ -51,9 +52,13 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
               ) : null}
             </Empty>
           ) : (
-            <ul className="grid gap-3 md:grid-cols-2">
-              {result.data.map((c) => (
-                <li key={c.id} className="min-w-0">
+            <SelectList
+              kind="client"
+              className="grid gap-3 md:grid-cols-2"
+              items={result.data.map((c) => ({
+                id: c.id,
+                name: c.name,
+                content: (
                   <Link href={`/admin/clients/${c.id}`} className={cx(adminCard, "block h-full p-4 transition-colors hover:border-orange")}>
                     <div className="flex items-start justify-between gap-2">
                       <p className="min-w-0 break-words font-semibold text-ink">{c.name}</p>
@@ -62,9 +67,9 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
                     <p className="mt-1 break-words text-sm text-muted">{[c.contact_name !== c.name ? c.contact_name : null, c.email].filter(Boolean).join(" · ")}</p>
                     <p className="mt-1 text-xs text-muted">{[c.country, `${c.lead_count} ${c.lead_count === 1 ? "lead" : "leads"}`].filter(Boolean).join(" · ")}</p>
                   </Link>
-                </li>
-              ))}
-            </ul>
+                ),
+              }))}
+            />
           )}
         </>
       )}
