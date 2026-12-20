@@ -103,7 +103,8 @@ begin
     body := v_hi || 'Thank you for working with us on ' || coalesce(nullif(btrim(d ->> 'project'), ''), 'your project') || '. I hope it is doing what you wanted.' || v_nl || v_nl
       || 'Could you write two or three sentences about what it was like to work with us? Just reply to this email. Tell us what you asked us to do, what changed for you, and anything we could do better.' || v_nl || v_nl
       || 'If you are happy for us to quote you on our website, please say so, and say whether we may use your name. We will not quote you unless you tell us we can.' || v_nl || v_nl
-      || 'If you would rather not, that is no problem at all.' || v_sign;
+      || 'If you would rather not, that is no problem at all.'
+      || v_nl || v_nl || 'Best wishes,' || v_nl || 'Joshua' || v_nl || v_biz;
   elsif e.purpose = 'alert_enquiry' then
     v_wa := d ->> 'preferred_method' = 'whatsapp';
     subject := 'New enquiry: ' || v_name || coalesce(' (' || nullif(d ->> 'company', '') || ')', '') || case when v_wa then ' - prefers WhatsApp' else '' end;
