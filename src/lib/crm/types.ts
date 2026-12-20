@@ -230,7 +230,7 @@ export type Report = {
 /** Step 8: automatic emails (supabase/migrations/0018_crm_automation.sql). */
 export type EmailRow = {
   id: string;
-  purpose: "enquiry_confirmation" | "alert_enquiry" | "enquiry_followup" | "proposal_followup" | "alert_booking";
+  purpose: "enquiry_confirmation" | "alert_enquiry" | "enquiry_followup" | "proposal_followup" | "alert_booking" | "review_request";
   status: "waiting" | "sending" | "sent" | "failed" | "needs_checking" | "cancelled";
   send_at: string;
   sent_at: string | null;

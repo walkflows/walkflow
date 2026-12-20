@@ -185,6 +185,11 @@ export async function tickStep(projectId: string, stepId: string): Promise<CrmRe
   return save([projectId, stepId], nothing, ({ db }) => db.rpc("crm_step_tick", { p_project: projectId, p_step: stepId }));
 }
 
+/** "Email the review request": queues one plain email through the normal CRM email path (see migration 0041). */
+export async function emailReviewRequest(projectId: string): Promise<CrmResult> {
+  return save([projectId], nothing, ({ db }) => db.rpc("crm_review_request_send", { p_project: projectId }));
+}
+
 export async function setReview(projectId: string, form: FormData): Promise<CrmResult> {
   return save([projectId], checkReview(fields(form)), ({ db }, clean) => db.rpc("crm_review_set", { p_project: projectId, p: clean }));
 }
