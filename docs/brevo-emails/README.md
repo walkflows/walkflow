@@ -23,7 +23,6 @@ Button: "Book a discovery call" -> the Google booking page already used on the s
 3. Test: use "Send a test" to a TEST address only. Do not start the automation until approved.
 
 ## Things to know
-- The pop-up stores whatever was typed in the name box as FIRSTNAME (for example "Sam Tester"), so the greeting can read "Hi Sam Tester,".
-  Fix, if wanted: send only the first word of the name to Brevo (a one-line change in `src/lib/free-check-server.ts`).
+- The pop-up now sends only the first word of the typed name to Brevo (FIRSTNAME), so the greeting reads "Hi Sam," (`src/lib/first-name.ts`, used in `src/lib/free-check-server.ts`). People already on the list keep the full name they were saved with.
 - Brevo adds the legal footer with the sender's postal address from the account settings. Check that address is filled in there.
 - No prices, no results claimed, no testimonials.

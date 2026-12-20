@@ -5,6 +5,8 @@
  *     so nobody joins the marketing list without confirming from their own inbox.
  * BREVO_API_KEY is server-only and form contents are never logged.
  */
+import { firstName } from "@/lib/first-name";
+
 const SOURCES = { popup: "Website pop-up", "real-estate": "Real estate ad page" } as const;
 export type FreeCheckSource = keyof typeof SOURCES;
 export type FreeCheck = { name: string; email: string; website: string; marketing: boolean; source: FreeCheckSource; sourcePage?: string };
@@ -91,7 +93,7 @@ export async function sendFreeCheck(data: FreeCheck): Promise<SendResult> {
   try {
     const res = await post("/v3/contacts/doubleOptinConfirmation", {
       email: data.email,
-      attributes: { FIRSTNAME: data.name },
+      attributes: { FIRSTNAME: firstName(data.name) },
       includeListIds: [c.listId],
       templateId: c.templateId,
       redirectionUrl: "https://walkflow.tech/",
