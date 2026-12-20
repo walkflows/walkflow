@@ -10,7 +10,7 @@ import type { MetadataRoute } from "next";
 export default function robots(): MetadataRoute.Robots {
   return {
     // /admin is the private dashboard: crawlers are told to stay out (its pages also send noindex).
-    rules: { userAgent: "*", allow: "/", disallow: ["/admin", "/api/"] },
+    rules: { userAgent: "*", allow: "/", disallow: ["/admin", "/api/", "/unsubscribe/"] },
     sitemap: "https://walkflow.tech/sitemap.xml",
   };
 }
