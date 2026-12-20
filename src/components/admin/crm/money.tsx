@@ -61,7 +61,7 @@ export function PaymentList({ payments: all, today, currencies, links, empty, ar
         return {
           id: p.id,
           name: what,
-          actions: archived ? ["unarchive"] : p.paid_on ? ["archive", "void"] : p.kind === "care" ? [] : ["delete"],
+          actions: archived ? ["unarchive"] : p.paid_on ? ["archive", "void", "delete"] : ["delete"],
           content: (
             <div className="py-3">
             <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
@@ -143,7 +143,7 @@ export function DocumentList({ documents: all, showClient, empty, archived }: { 
       items={documents.map((d) => ({
         id: d.id,
         name: `${kindName[d.kind]} ${d.number}`,
-        actions: archived ? ["unarchive"] : d.status === "draft" ? ["delete"] : d.status === "void" ? ["archive"] : ["archive", "void"],
+        actions: archived ? ["unarchive"] : d.status === "draft" ? ["delete"] : d.status === "void" ? ["archive", "delete"] : ["archive", "void", "delete"],
         content: (
           <Link href={`/admin/money/documents/${d.id}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3 hover:bg-orange/5">
             <span className="min-w-0">

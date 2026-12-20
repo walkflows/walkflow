@@ -7,7 +7,7 @@ import { removeActions, removeKinds, type ClientHolds, type RemoveAction, type R
 
 const NOT_ALLOWED = "Your session has ended. Please sign in again.";
 const DB_ERROR = "Nothing was changed. Please try again.";
-const NOT_SET_UP = "Run supabase/migrations/0039 in the Supabase SQL Editor first.";
+const NOT_SET_UP = "Run supabase/migrations/0039 and 0040 in the Supabase SQL Editor first.";
 const goodIds = (ids: unknown): ids is string[] => Array.isArray(ids) && ids.length > 0 && ids.length <= 500 && ids.every((id) => typeof id === "string" && isUuid(id));
 
 const failure = (error: { code?: string; message?: string }): RemoveResult => ({
@@ -42,4 +42,26 @@ export async function deleteTestData(ids: string[]): Promise<RemoveResult> {
   if (error) return failure(error);
   revalidatePath("/admin", "layout");
   return { ok: true, ...(data as { done: number; kept: { name: string; why: string }[] }) };
+}
+
+/** Deletes every money and care plan record. The database refuses it once "Real clients are in the CRM" is on. */
+export async function clearMoneyCare(): Promise<RemoveResult> {
+  const admin = await getAdmin();
+  if (!admin) return { ok: false, error: NOT_ALLOWED };
+  const { data, error } = await admin.db.rpc("crm_money_care_clear");
+  if (error) return failure(error);
+  revalidatePath("/admin", "layout");
+  const s = data as { documents: number; payments: number; care_plans: number };
+  return { ok: true, done: s.documents + s.payments + s.care_plans, kept: [] };
+}
+
+/** The "Real clients are in the CRM" switch. */
+export async function setRealClientsIn(on: boolean): Promise<RemoveResult> {
+  const admin = await getAdmin();
+  if (!admin) return { ok: false, error: NOT_ALLOWED };
+  if (typeof on !== "boolean") return { ok: false, error: DB_ERROR };
+  const { error } = await admin.db.rpc("crm_real_clients_set", { p_on: on });
+  if (error) return failure(error);
+  revalidatePath("/admin", "layout");
+  return { ok: true, done: 1, kept: [] };
 }

@@ -1,18 +1,23 @@
 import { AdminPage } from "@/components/admin/AdminPage";
 import { Card, Empty, Problem } from "@/components/admin/crm/parts";
-import { TestDataDelete } from "@/components/admin/crm/remove";
+import { MoneyCareControls, TestDataDelete } from "@/components/admin/crm/remove";
 import { requireAdmin } from "@/lib/admin/auth";
-import { getTestItems } from "@/lib/crm/data";
+import { getMoneyCareSummary, getTestItems } from "@/lib/crm/data";
 
 export const dynamic = "force-dynamic";
 
 export default async function TestDataPage() {
   const admin = await requireAdmin();
-  const result = await getTestItems(admin);
+  const [result, money] = await Promise.all([getTestItems(admin), getMoneyCareSummary(admin)]);
   const description = "Everything whose name starts with TEST, in capital letters. Check the list, then delete it in one go.";
 
   return (
     <AdminPage title="Test data" description={description}>
+      {money.data && (
+        <Card title="Money and care plans" className="mb-5">
+          <MoneyCareControls summary={money.data} />
+        </Card>
+      )}
       {!result.data ? (
         <Problem problem={result.problem} />
       ) : result.data.length === 0 ? (
