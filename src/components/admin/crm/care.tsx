@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { addCarePlan, deleteCarePlan, saveCarePlan, setCarePlan, takeCareFreeMonth } from "@/app/admin/(dashboard)/crm-actions";
+import { addCarePlan, saveCarePlan, setCarePlan, takeCareFreeMonth } from "@/app/admin/(dashboard)/crm-actions";
 import { ActionButton, ActionForm, Field } from "@/components/admin/crm/ActionForm";
 import { currencyOptions } from "@/components/admin/crm/money";
 import { Badge } from "@/components/admin/crm/parts";
+import { RemoveButton } from "@/components/admin/crm/remove";
 import { adminBtn } from "@/components/admin/styles";
 import { money, plainDay } from "@/lib/crm/format";
 import type { CarePlan, CarePlanStatus, CareView, Stage } from "@/lib/crm/types";
@@ -144,11 +145,9 @@ export function CarePlanList({ plans, today, currencies, showClient, showProject
                     <PlanFields plan={c} currencies={currencies} isNew={false} />
                   </ActionForm>
                   <p className="mt-2 text-xs text-muted">A new price also applies to the payment still waiting (unless it is on an invoice). To switch between one-off and monthly, end this plan and start a new one.</p>
-                  {c.paid_total === 0 && (
-                    <div className="mt-3">
-                      <ActionButton action={deleteCarePlan.bind(null, c.id)} label="Delete plan" confirm="Delete this plan and its waiting payment?" className={adminBtn.danger} />
-                    </div>
-                  )}
+                  <div className="mt-3">
+                    <RemoveButton kind="care_plan" id={c.id} name={`Care plan: ${c.covers}`} label="Delete plan" className={adminBtn.danger} />
+                  </div>
                 </div>
               </details>
             )}

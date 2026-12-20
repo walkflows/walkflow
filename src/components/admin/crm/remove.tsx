@@ -2,10 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition, type ReactNode } from "react";
-import { clientHolds, deleteTestData, removeItems } from "@/app/admin/(dashboard)/remove-actions";
+import { clearMoneyCare, clientHolds, deleteTestData, removeItems, setRealClientsIn } from "@/app/admin/(dashboard)/remove-actions";
 import { IconTrash } from "@/components/admin/icons";
 import { adminBtn } from "@/components/admin/styles";
-import { clientHasRecords, type ClientHolds, type RemoveAction, type RemoveKind, type RemoveResult, type TestItem } from "@/lib/crm/remove";
+import { clientHasRecords, type ClientHolds, type MoneyCareSummary, type RemoveAction, type RemoveKind, type RemoveResult, type TestItem } from "@/lib/crm/remove";
 import { cx } from "@/lib/utils";
 
 const words: Record<RemoveAction, string> = { delete: "Delete", archive: "Archive", unarchive: "Unarchive", void: "Void", restore: "Restore" };
@@ -16,7 +16,7 @@ const explain: Record<RemoveAction, string> = {
   void: "For something entered by mistake. It stops counting in your totals. You can restore it from Money, Archived.",
   restore: "It counts in your totals again.",
 };
-const kindWord: Record<RemoveKind, string> = { payment: "payment", document: "document", order: "order", project: "project", client: "client", lead: "lead", meeting: "meeting", subscriber: "email list entry", file: "file link", note: "note", update: "timeline entry", voided: "voided record" };
+const kindWord: Record<RemoveKind, string> = { payment: "payment", document: "document", order: "order", project: "project", client: "client", lead: "lead", meeting: "meeting", subscriber: "email list entry", file: "file link", note: "note", update: "timeline entry", voided: "voided record", care_plan: "care plan" };
 const extra: Partial<Record<RemoveKind, string>> = {
   lead: "Its notes, history and calls go too, and so does the client profile if nothing else is on it.",
   project: "Its checklist, tasks, notes, saved links, drafts and unpaid payments go too.",
@@ -24,7 +24,12 @@ const extra: Partial<Record<RemoveKind, string>> = {
   subscriber: "It is removed from this list only. Remove it in Brevo too if you no longer want to email them.",
   file: "The file itself stays in Drive.",
   meeting: "It is not removed from your Google Calendar.",
+  payment: "The client, the project and the portal stay as they are.",
+  document: "The client, the project and the portal stay as they are. Its payments go too.",
+  care_plan: "The client, the project and the portal stay as they are. Its payments go too.",
 };
+/** Money and care records get the plain question "Delete this record?". */
+const plainQuestion = (kind: RemoveKind, action: RemoveAction) => action === "delete" && (kind === "payment" || kind === "document" || kind === "care_plan");
 const plural = (n: number, word: string) => `${n} ${n === 1 ? word : `${word.replace(/y$/, "ie")}s`}`;
 const box = "h-5 w-5 flex-none accent-[#A85700]";
 
@@ -119,7 +124,15 @@ export function RemoveButton({ action = "delete", kind, id, name, label, href, c
       {dialog.render(
         <>
           <p className="break-words">
-            {words[action]} <strong>{name}</strong>?
+            {plainQuestion(kind, action) ? (
+              <>
+                Delete this record? <strong className="block">{name}</strong>
+              </>
+            ) : (
+              <>
+                {words[action]} <strong>{name}</strong>?
+              </>
+            )}
           </p>
           <p className="text-muted">
             {action === "delete" ? extra[kind] : null} {explain[action]}
@@ -346,6 +359,62 @@ export function TestDataDelete({ items }: { items: TestItem[] }) {
         </>,
         <button type="button" disabled={dialog.pending} onClick={() => dialog.run(() => deleteTestData(items.map((i) => i.id)))} className={adminBtn.danger}>
           {dialog.pending ? "Deleting…" : "Delete all TEST data"}
+        </button>,
+      )}
+    </>
+  );
+}
+
+/** Settings, Test data: the "Real clients are in the CRM" switch and the one-go clear of money and care plan records. */
+export function MoneyCareControls({ summary }: { summary: MoneyCareSummary }) {
+  const clear = useDialog();
+  const sw = useDialog();
+  const total = summary.documents + summary.payments + summary.care_plans + summary.voided;
+  const on = summary.real_clients_in;
+  return (
+    <>
+      <p className="text-sm text-ink">
+        Real clients are in the CRM: <strong>{on ? "Yes" : "No"}</strong>
+      </p>
+      <p className="mt-1 text-sm text-muted">
+        {on
+          ? "Paid and sent records are protected. They can only be archived or voided, and nothing is deleted in bulk."
+          : "While this is No, every money record and care plan can be deleted for good, one at a time or all together. Switch it to Yes before the first real client is added."}
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {!on && (
+          <button type="button" onClick={clear.open} disabled={total === 0} className={adminBtn.danger}>
+            {total === 0 ? "No money or care plan records" : "Delete all money and care plan records"}
+          </button>
+        )}
+        <button type="button" onClick={sw.open} className={adminBtn.outline}>
+          {on ? "Switch to No (test data only)" : "Real clients are now in the CRM"}
+        </button>
+      </div>
+      {clear.render(
+        <>
+          <p>
+            Delete <strong>{plural(summary.documents, "offer, contract or invoice")}</strong>, <strong>{plural(summary.payments, "payment")}</strong> ({summary.paid_payments} recorded as paid), <strong>{plural(summary.care_plans, "care plan")}</strong>
+            {summary.voided ? ` and ${plural(summary.voided, "voided record")}` : ""}, across {plural(summary.clients, "client")}?
+          </p>
+          <p className="text-muted">The clients, leads, projects and portal logins stay. Order cards go back to their starting state. This cannot be undone.</p>
+        </>,
+        <button type="button" disabled={clear.pending} onClick={() => clear.run(() => clearMoneyCare())} className={adminBtn.danger}>
+          {clear.pending ? "Deleting…" : "Delete all money and care plan records"}
+        </button>,
+        "Delete this record? This cannot be undone.",
+      )}
+      {sw.render(
+        on ? (
+          <p>Switch back to No? Paid and sent money records and care plans can then be deleted for good again.</p>
+        ) : (
+          <>
+            <p>Confirm that real clients are now in the CRM?</p>
+            <p className="text-muted">From then on paid and sent records can only be archived or voided, and the bulk delete is switched off.</p>
+          </>
+        ),
+        <button type="button" disabled={sw.pending} onClick={() => sw.run(() => setRealClientsIn(!on))} className={adminBtn.dark}>
+          {sw.pending ? "Saving…" : on ? "Switch to No" : "Yes, real clients are in"}
         </button>,
       )}
     </>

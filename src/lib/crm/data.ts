@@ -1,4 +1,4 @@
-import type { ArchivedView, TestItem } from "@/lib/crm/remove";
+import type { ArchivedView, MoneyCareSummary, TestItem } from "@/lib/crm/remove";
 import type { AdminContext } from "@/lib/admin/auth";
 import type { SearchResults, PortalAccessRow, PortalItems, PortalPreview, BrevoSeen, CareView, LeadSubscription, MergePreview, ProjectPhases, SubscriberView } from "@/lib/crm/types";
 import type { ClientDetail, ClientMoney, DocumentDetail, MoneyView, ProjectMoney, ClientRow, ClientWork, LeadCounts, LeadDetail, LeadRow, Lists, Meeting, ProjectDetail, ProjectRow, TodayView, LeadReferral, ReferralView, Report, AutomationView, LeadEmails, DocumentRow, Payment } from "./types";
@@ -44,6 +44,8 @@ export const listMeetings = (admin: AdminContext, show: string) => read<Meeting[
 
 export const getArchived = (admin: AdminContext) => read<ArchivedView<DocumentRow, Payment>>(admin, "crm_archived_view");
 export const getTestItems = (admin: AdminContext) => read<TestItem[]>(admin, "crm_test_list");
+
+export const getMoneyCareSummary = (admin: AdminContext) => read<MoneyCareSummary>(admin, "crm_money_care_summary");
 
 export const getMoney = (admin: AdminContext) => read<MoneyView>(admin, "crm_money_view");
 

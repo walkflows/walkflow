@@ -154,6 +154,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
               {!draft && <ActionButton action={newDocumentVersion.bind(null, d.id)} label="Make a new version" />}
               {!draft && d.status !== "void" && <RemoveButton action="void" kind="document" id={d.id} name={`${kindName[d.kind]} ${d.number}`} label="Mark void" className={adminBtn.danger} />}
               {!draft && <RemoveButton action="archive" kind="document" id={d.id} name={`${kindName[d.kind]} ${d.number}`} label="Archive" />}
+              {!draft && <RemoveButton kind="document" id={d.id} name={`${kindName[d.kind]} ${d.number}`} label="Delete" className={adminBtn.danger} href={back} />}
             </div>
           </Card>
 
