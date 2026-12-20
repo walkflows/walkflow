@@ -17,6 +17,7 @@ import {
   setReview,
   setTaskDone,
   tickStep,
+  emailReviewRequest,
   updateProject,
 } from "@/app/admin/(dashboard)/crm-actions";
 import { AdminPage } from "@/components/admin/AdminPage";
@@ -100,7 +101,7 @@ const reviewState = (
     return p.review_asked_on < now
       ? `Asked on ${plainDay(p.review_asked_on)}. No answer recorded yet; you get one reminder 7 days after asking.`
       : `Asked on ${plainDay(p.review_asked_on)}.`;
-  return "Not asked yet. Send your request (draft wording below), then press “I have sent the request”.";
+  return "Not asked yet. Press “Email the review request” to send it from here, or send your own and press “I have sent the request”.";
 };
 
 const statusName = {
@@ -1068,11 +1069,21 @@ export default async function ProjectPage({
             <p className="mb-3 text-sm text-ink">{reviewState(project, now)}</p>
             {askStep && !askStep.done_at && !project.review_asked_on && (
               <div className="mb-4">
-                <ActionButton
-                  action={tickStep.bind(null, project.id, askStep.id)}
-                  label="I have sent the request"
-                  className={adminBtn.primary}
-                />
+                <div className="flex flex-wrap gap-3">
+                  <ActionButton
+                    action={emailReviewRequest.bind(null, project.id)}
+                    label="Email the review request"
+                    className={adminBtn.primary}
+                    confirm="Queue the review request email to this client? It is sent within a few minutes, through Gmail, if automatic emails are on (in test mode it goes to your test address)."
+                  />
+                  <ActionButton
+                    action={tickStep.bind(null, project.id, askStep.id)}
+                    label="I have sent the request"
+                  />
+                </div>
+                <p className="mt-2 text-xs text-muted">
+                  The email is short and plain: it thanks them and asks for two or three sentences by reply. It also starts the 7-day reminder.
+                </p>
               </div>
             )}
             <ActionForm

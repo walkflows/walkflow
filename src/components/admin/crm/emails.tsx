@@ -13,6 +13,7 @@ const purposes: Record<EmailRow["purpose"], string> = {
   enquiry_followup: "Enquiry follow-up",
   proposal_followup: "Proposal follow-up",
   alert_booking: "Note to you: check a booking",
+  review_request: "Review request",
 };
 
 /** Emails are on but n8n has gone quiet. */
